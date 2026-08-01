@@ -1,0 +1,23 @@
+package com.eventickets.app.core.ui
+
+import com.eventickets.app.R
+import com.eventickets.app.core.result.AppError
+
+/**
+ * Ponto único de tradução de [AppError] -> mensagem apresentável ([UiText]).
+ *
+ * Fica na camada de apresentação (não no domínio) porque textos de UI são preocupação de UI.
+ * Centralizar aqui evita `when (error)` espalhado pelas telas (DRY) e garante mensagens
+ * consistentes em todo o app.
+ */
+fun AppError.toUiText(): UiText = when (this) {
+    AppError.Network -> UiText.Resource(R.string.error_network)
+    AppError.Server -> UiText.Resource(R.string.error_server)
+    AppError.NotFound -> UiText.Resource(R.string.error_not_found)
+    AppError.Unauthorized -> UiText.Resource(R.string.error_unauthorized)
+    is AppError.PaymentDeclined ->
+        reason?.let { UiText.Dynamic(it) } ?: UiText.Resource(R.string.error_payment_declined)
+    AppError.EmptyCart -> UiText.Resource(R.string.error_empty_cart)
+    AppError.QuantityUnavailable -> UiText.Resource(R.string.error_quantity_unavailable)
+    is AppError.Unknown -> UiText.Resource(R.string.error_unknown)
+}

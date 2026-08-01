@@ -1,0 +1,99 @@
+package com.eventickets.app.presentation.home
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.eventickets.app.core.result.Resource
+import com.eventickets.app.core.ui.toUiText
+import com.eventickets.app.domain.model.City
+import com.eventickets.app.domain.usecase.GetEventsByCityUseCase
+import com.eventickets.app.domain.usecase.GetFeaturedEventsUseCase
+import com.eventickets.app.domain.usecase.ObserveSelectedCityUseCase
+import com.eventickets.app.presentation.model.toUi
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
+
+/**
+ * ViewModel da Home. Detém TODA a lógica: carrega dados, observa a cidade, mapeia domínio->UI
+ * e traduz erros. Expõe estado por [StateFlow] (nunca LiveData) e efeitos por um canal.
+ */
+class HomeViewModel(
+    private val getFeaturedEvents: GetFeaturedEventsUseCase,
+    private val getEventsByCity: GetEventsByCityUseCase,
+    private val observeSelectedCity: ObserveSelectedCityUseCase,
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(HomeUiState())
+    val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
+
+    private val _effects = Channel<HomeEffect>(Channel.BUFFERED)
+    val effects = _effects.receiveAsFlow()
+
+    private var selectedCity: City? = null
+
+    init {
+        observeCity()
+    }
+
+    /** Ponto único de entrada de intenções da UI. */
+    fun onEvent(event: HomeEvent) {
+        when (event) {
+            HomeEvent.Load, HomeEvent.Retry -> load()
+            HomeEvent.CityClicked -> emit(HomeEffect.OpenCityPicker)
+            HomeEvent.SearchClicked -> emit(HomeEffect.OpenSearch)
+            HomeEvent.TicketsClicked -> emit(HomeEffect.OpenTickets)
+            is HomeEvent.EventClicked -> emit(HomeEffect.OpenEventDetails(event.eventId))
+        }
+    }
+
+    private fun observeCity() {
+        viewModelScope.launch {
+            observeSelectedCity().collect { city ->
+                selectedCity = city
+                _uiState.value = _uiState.value.copy(selectedCityName = city?.displayName)
+                load()
+            }
+        }
+    }
+
+    private fun load() {
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
+
+            val cityId = selectedCity?.id
+            val featuredResult = getFeaturedEvents(cityId)
+            val eventsResult = cityId?.let { getEventsByCity(it) }
+                ?: Resource.Success(emptyList())
+
+            when {
+                featuredResult is Resource.Failure ->
+                    showError(featuredResult)
+
+                eventsResult is Resource.Failure ->
+                    showError(eventsResult)
+
+                featuredResult is Resource.Success && eventsResult is Resource.Success ->
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        errorMessage = null,
+                        featured = featuredResult.data.map { it.toUi() },
+                        events = eventsResult.data.map { it.toUi() },
+                    )
+            }
+        }
+    }
+
+    private fun showError(failure: Resource.Failure) {
+        _uiState.value = _uiState.value.copy(
+            isLoading = false,
+            errorMessage = failure.error.toUiText(),
+        )
+    }
+
+    private fun emit(effect: HomeEffect) {
+        viewModelScope.launch { _effects.send(effect) }
+    }
+}

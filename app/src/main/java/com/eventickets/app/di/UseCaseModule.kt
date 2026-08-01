@@ -1,0 +1,37 @@
+package com.eventickets.app.di
+
+import com.eventickets.app.domain.usecase.ClearCheckoutUseCase
+import com.eventickets.app.domain.usecase.GetCheckoutCartUseCase
+import com.eventickets.app.domain.usecase.GetCitiesUseCase
+import com.eventickets.app.domain.usecase.GetEventDetailsUseCase
+import com.eventickets.app.domain.usecase.GetEventsByCityUseCase
+import com.eventickets.app.domain.usecase.GetFeaturedEventsUseCase
+import com.eventickets.app.domain.usecase.ObserveSelectedCityUseCase
+import com.eventickets.app.domain.usecase.ObserveTicketsUseCase
+import com.eventickets.app.domain.usecase.PurchaseTicketsUseCase
+import com.eventickets.app.domain.usecase.RefreshTicketsUseCase
+import com.eventickets.app.domain.usecase.SearchEventsUseCase
+import com.eventickets.app.domain.usecase.SelectCityUseCase
+import com.eventickets.app.domain.usecase.StartCheckoutUseCase
+import org.koin.core.module.dsl.factoryOf
+import org.koin.dsl.module
+
+/**
+ * Casos de uso registrados como `factory` (sem estado — instância barata por uso).
+ * `factoryOf(::X)` resolve o construtor automaticamente, mantendo o módulo enxuto (DRY).
+ */
+val useCaseModule = module {
+    factoryOf(::GetFeaturedEventsUseCase)
+    factoryOf(::GetEventsByCityUseCase)
+    factoryOf(::SearchEventsUseCase)
+    factoryOf(::GetEventDetailsUseCase)
+    factoryOf(::GetCitiesUseCase)
+    factoryOf(::ObserveSelectedCityUseCase)
+    factoryOf(::SelectCityUseCase)
+    factoryOf(::ObserveTicketsUseCase)
+    factoryOf(::RefreshTicketsUseCase)
+    factoryOf(::PurchaseTicketsUseCase)
+    factoryOf(::StartCheckoutUseCase)
+    factoryOf(::GetCheckoutCartUseCase)
+    factoryOf(::ClearCheckoutUseCase)
+}

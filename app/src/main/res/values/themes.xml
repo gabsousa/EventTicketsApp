@@ -1,0 +1,11 @@
+<resources>
+    <!--
+        Tema apenas para o splash/janela inicial da Activity. Toda a UI real é estilizada
+        pelo EventTicketsTheme (Compose/Material 3). Mantemos um tema Android base sem
+        ActionBar para não conflitar com a topbar do Compose.
+    -->
+    <style name="Theme.EventTicketsApp" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowBackground">@android:color/white</item>
+    </style>
+</resources>

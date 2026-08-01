@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fallback arredondado para API 24-25. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#6C4DFF"
+        android:pathData="M54,0 C83.8,0 108,24.2 108,54 C108,83.8 83.8,108 54,108 C24.2,108 0,83.8 0,54 C0,24.2 24.2,0 54,0 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M34,42 h40 a4,4 0 0 1 4,4 v6 a5,5 0 0 0 0,10 v6 a4,4 0 0 1 -4,4 h-40 a4,4 0 0 1 -4,-4 v-6 a5,5 0 0 0 0,-10 v-6 a4,4 0 0 1 4,-4 z" />
+</vector>

@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">EventTickets</string>
+
+    <!-- Mensagens de erro centralizadas (mapeadas a partir de AppError) -->
+    <string name="error_network">Sem conexão com a internet. Verifique sua rede e tente novamente.</string>
+    <string name="error_server">Estamos com um problema no servidor. Tente novamente em instantes.</string>
+    <string name="error_not_found">Não encontramos o que você procura.</string>
+    <string name="error_unauthorized">Sua sessão expirou. Faça login novamente.</string>
+    <string name="error_payment_declined">Pagamento recusado. Tente outro método.</string>
+    <string name="error_empty_cart">Selecione ao menos um ingresso.</string>
+    <string name="error_quantity_unavailable">Quantidade indisponível para um dos ingressos.</string>
+    <string name="error_unknown">Algo deu errado. Tente novamente.</string>
+</resources>
