@@ -7,6 +7,7 @@
     <string name="error_not_found">Não encontramos o que você procura.</string>
     <string name="error_unauthorized">Sua sessão expirou. Faça login novamente.</string>
     <string name="error_payment_declined">Pagamento recusado. Tente outro método.</string>
+    <string name="error_payment_cancelled">Pagamento cancelado.</string>
     <string name="error_empty_cart">Selecione ao menos um ingresso.</string>
     <string name="error_quantity_unavailable">Quantidade indisponível para um dos ingressos.</string>
     <string name="error_unknown">Algo deu errado. Tente novamente.</string>

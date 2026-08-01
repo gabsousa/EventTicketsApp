@@ -30,7 +30,7 @@ class CityRepositoryImpl(
 
     override fun observeSelectedCity(): Flow<City?> = selectedCity.asStateFlow()
 
-    override suspend fun selectCity(city: City) {
+    override suspend fun selectCity(city: City?) {
         selectedCity.value = city
     }
 }

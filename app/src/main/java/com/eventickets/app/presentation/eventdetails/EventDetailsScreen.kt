@@ -1,6 +1,12 @@
 package com.eventickets.app.presentation.eventdetails
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,7 +32,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.eventickets.app.core.designsystem.component.AppTopBar
 import com.eventickets.app.core.designsystem.component.ErrorView
-import com.eventickets.app.core.designsystem.component.LoadingIndicator
+import com.eventickets.app.core.designsystem.component.EventDetailsSkeleton
 import com.eventickets.app.core.designsystem.component.PrimaryButton
 import com.eventickets.app.core.designsystem.component.QuantitySelector
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
@@ -66,26 +72,41 @@ fun EventDetailsScreen(
             )
         },
         bottomBar = {
-            if (state.header != null) {
+            // AnimatedVisibility fica sempre presente na árvore (só alterna `visible`) para
+            // que a transição de entrada realmente seja animada quando os dados chegarem.
+            AnimatedVisibility(
+                visible = state.header != null,
+                enter = fadeIn(tween(DURATION_MS)) + expandVertically(tween(DURATION_MS)),
+            ) {
                 CheckoutBar(state = state, onEvent = onEvent)
             }
         },
     ) { padding ->
-        when {
-            state.isLoading -> LoadingIndicator(Modifier.padding(padding))
-            state.errorMessage != null -> ErrorView(
-                message = state.errorMessage.asString(),
-                modifier = Modifier.padding(padding),
-                onRetry = { onEvent(EventDetailsEvent.Retry) },
-            )
-            state.header != null -> DetailsContent(
-                state = state,
-                onEvent = onEvent,
-                modifier = Modifier.padding(padding),
-            )
+        Box(
+            modifier = Modifier
+                .padding(padding)
+                .fillMaxSize(),
+        ) {
+            when {
+                state.isLoading -> EventDetailsSkeleton()
+                state.errorMessage != null -> ErrorView(
+                    message = state.errorMessage.asString(),
+                    onRetry = { onEvent(EventDetailsEvent.Retry) },
+                )
+            }
+
+            AnimatedVisibility(
+                visible = state.header != null,
+                enter = fadeIn(tween(DURATION_MS)) +
+                    slideInVertically(tween(DURATION_MS)) { it / 12 },
+            ) {
+                DetailsContent(state = state, onEvent = onEvent)
+            }
         }
     }
 }
+
+private const val DURATION_MS = 300
 
 @Composable
 private fun DetailsContent(
@@ -215,6 +236,27 @@ private fun EventDetailsScreenPreview() {
                 ),
                 totalText = "R$ 240,00",
                 totalItems = 2,
+            ),
+            onEvent = {},
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun EventDetailsScreenLoadingPreview() {
+    EventTicketsTheme {
+        EventDetailsScreen(state = EventDetailsUiState(isLoading = true), onEvent = {})
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun EventDetailsScreenErrorPreview() {
+    EventTicketsTheme {
+        EventDetailsScreen(
+            state = EventDetailsUiState(
+                errorMessage = com.eventickets.app.core.ui.UiText.Dynamic("Não foi possível carregar o evento."),
             ),
             onEvent = {},
         )

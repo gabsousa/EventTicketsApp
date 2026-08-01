@@ -21,20 +21,20 @@ data class HomeUiState(
 ) {
     val isEmpty: Boolean
         get() = !isLoading && errorMessage == null && featured.isEmpty() && events.isEmpty()
+
+    /** Rótulo exibido no [FilterHeader][com.eventickets.app.core.designsystem.component.FilterHeader]. */
+    val cityLabel: String
+        get() = selectedCityName ?: "Todos os lugares"
 }
 
 sealed interface HomeEvent {
     data object Load : HomeEvent
     data object Retry : HomeEvent
     data object CityClicked : HomeEvent
-    data object SearchClicked : HomeEvent
-    data object TicketsClicked : HomeEvent
     data class EventClicked(val eventId: String) : HomeEvent
 }
 
 sealed interface HomeEffect {
     data class OpenEventDetails(val eventId: String) : HomeEffect
     data object OpenCityPicker : HomeEffect
-    data object OpenSearch : HomeEffect
-    data object OpenTickets : HomeEffect
 }

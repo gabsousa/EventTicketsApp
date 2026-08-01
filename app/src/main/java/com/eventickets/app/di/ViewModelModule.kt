@@ -4,6 +4,7 @@ import com.eventickets.app.presentation.citypicker.CityPickerViewModel
 import com.eventickets.app.presentation.eventdetails.EventDetailsViewModel
 import com.eventickets.app.presentation.home.HomeViewModel
 import com.eventickets.app.presentation.payment.PaymentViewModel
+import com.eventickets.app.presentation.purchasesuccess.PurchaseSuccessViewModel
 import com.eventickets.app.presentation.search.SearchViewModel
 import com.eventickets.app.presentation.ticket.TicketViewModel
 import org.koin.androidx.viewmodel.dsl.viewModelOf
@@ -20,4 +21,5 @@ val viewModelModule = module {
     viewModelOf(::PaymentViewModel)
     viewModelOf(::TicketViewModel)
     viewModelOf(::CityPickerViewModel)
+    viewModelOf(::PurchaseSuccessViewModel)
 }

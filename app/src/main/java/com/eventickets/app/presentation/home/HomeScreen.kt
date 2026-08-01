@@ -1,38 +1,29 @@
 package com.eventickets.app.presentation.home
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ConfirmationNumber
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.eventickets.app.core.designsystem.component.EventCard
-import com.eventickets.app.core.designsystem.component.EventListSkeleton
+import com.eventickets.app.core.designsystem.component.BannerCarousel
+import com.eventickets.app.core.designsystem.component.BannerItem
 import com.eventickets.app.core.designsystem.component.EmptyState
 import com.eventickets.app.core.designsystem.component.ErrorView
+import com.eventickets.app.core.designsystem.component.EventCard
+import com.eventickets.app.core.designsystem.component.FilterHeader
+import com.eventickets.app.core.designsystem.component.HomeSkeleton
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
 import com.eventickets.app.core.designsystem.theme.spacing
 import com.eventickets.app.presentation.model.EventUi
@@ -45,20 +36,16 @@ import org.koin.androidx.compose.koinViewModel
 @Composable
 fun HomeRoute(
     onOpenEvent: (String) -> Unit,
-    onOpenSearch: () -> Unit,
     onOpenCityPicker: () -> Unit,
-    onOpenTickets: () -> Unit,
     viewModel: HomeViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
-    androidx.compose.runtime.LaunchedEffect(Unit) {
+    LaunchedEffect(Unit) {
         viewModel.effects.collect { effect ->
             when (effect) {
                 is HomeEffect.OpenEventDetails -> onOpenEvent(effect.eventId)
-                HomeEffect.OpenSearch -> onOpenSearch()
                 HomeEffect.OpenCityPicker -> onOpenCityPicker()
-                HomeEffect.OpenTickets -> onOpenTickets()
             }
         }
     }
@@ -66,8 +53,10 @@ fun HomeRoute(
     HomeScreen(state = state, onEvent = viewModel::onEvent)
 }
 
-/** Stateless: recebe estado + um único callback de eventos. 100% previewável. */
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Stateless: recebe estado + um único callback de eventos. 100% previewável.
+ * Sem TopAppBar — o topo é só o [FilterHeader], já que a Home faz parte da Bottom Navigation.
+ */
 @Composable
 fun HomeScreen(
     state: HomeUiState,
@@ -75,35 +64,14 @@ fun HomeScreen(
 ) {
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier,
-                    ) {
-                        Icon(Icons.Default.LocationOn, contentDescription = null)
-                        Text(
-                            text = state.selectedCityName ?: "Escolher cidade",
-                            modifier = Modifier.padding(start = MaterialTheme.spacing.xs),
-                        )
-                    }
-                },
-                actions = {
-                    IconButton(onClick = { onEvent(HomeEvent.CityClicked) }) {
-                        Icon(Icons.Default.LocationOn, contentDescription = "Trocar cidade")
-                    }
-                    IconButton(onClick = { onEvent(HomeEvent.SearchClicked) }) {
-                        Icon(Icons.Default.Search, contentDescription = "Buscar")
-                    }
-                    IconButton(onClick = { onEvent(HomeEvent.TicketsClicked) }) {
-                        Icon(Icons.Default.ConfirmationNumber, contentDescription = "Meus ingressos")
-                    }
-                },
+            FilterHeader(
+                cityName = state.cityLabel,
+                onClick = { onEvent(HomeEvent.CityClicked) },
             )
         },
     ) { padding ->
         when {
-            state.isLoading -> EventListSkeleton(Modifier.padding(padding))
+            state.isLoading -> HomeSkeleton(Modifier.padding(padding))
             state.errorMessage != null -> ErrorView(
                 message = state.errorMessage.asString(),
                 modifier = Modifier.padding(padding),
@@ -123,44 +91,48 @@ fun HomeScreen(
     }
 }
 
+/**
+ * Conteúdo principal: banner de destaques + grid de 2 colunas com os próximos eventos.
+ * Um único [LazyVerticalGrid] é usado para os dois (o carrossel ocupa a linha inteira via
+ * `GridItemSpan`), pois grids preguiçosos não podem ser aninhados dentro de outra lista
+ * preguiçosa com scroll na mesma direção.
+ */
 @Composable
 private fun HomeContent(
     state: HomeUiState,
     onEvent: (HomeEvent) -> Unit,
     contentPadding: PaddingValues,
 ) {
-    LazyColumn(
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(2),
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             top = contentPadding.calculateTopPadding() + MaterialTheme.spacing.sm,
+            start = MaterialTheme.spacing.md,
+            end = MaterialTheme.spacing.md,
             bottom = MaterialTheme.spacing.lg,
         ),
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md),
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md),
     ) {
         if (state.featured.isNotEmpty()) {
-            item {
+            item(span = { GridItemSpan(maxLineSpan) }) {
                 SectionTitle("Em destaque")
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.md),
-                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md),
-                ) {
-                    items(state.featured, key = { it.id }) { event ->
-                        EventCard(
-                            title = event.title,
-                            imageUrl = event.imageUrl,
-                            dateText = event.dateText,
-                            venueText = event.venueText,
-                            priceText = event.priceText,
-                            onClick = { onEvent(HomeEvent.EventClicked(event.id)) },
-                            modifier = Modifier.width(280.dp),
-                        )
-                    }
-                }
+            }
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                BannerCarousel(
+                    banners = state.featured.map {
+                        BannerItem(id = it.id, title = it.title, imageUrl = it.imageUrl, priceText = it.priceText)
+                    },
+                    onBannerClick = { onEvent(HomeEvent.EventClicked(it)) },
+                )
             }
         }
 
         if (state.events.isNotEmpty()) {
-            item { SectionTitle("Próximos eventos") }
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                SectionTitle("Próximos eventos")
+            }
             items(state.events, key = { it.id }) { event ->
                 EventCard(
                     title = event.title,
@@ -169,9 +141,6 @@ private fun HomeContent(
                     venueText = event.venueText,
                     priceText = event.priceText,
                     onClick = { onEvent(HomeEvent.EventClicked(event.id)) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = MaterialTheme.spacing.md),
                 )
             }
         }
@@ -180,11 +149,7 @@ private fun HomeContent(
 
 @Composable
 private fun SectionTitle(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleLarge,
-        modifier = Modifier.padding(horizontal = MaterialTheme.spacing.md),
-    )
+    Text(text = text, style = MaterialTheme.typography.titleLarge)
 }
 
 @Preview(showBackground = true)
@@ -204,6 +169,29 @@ private fun HomeScreenPreview() {
                 selectedCityName = "São Paulo, SP",
                 featured = listOf(sample, sample.copy(id = "2")),
                 events = listOf(sample.copy(id = "3"), sample.copy(id = "4")),
+            ),
+            onEvent = {},
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun HomeScreenAllCitiesPreview() {
+    val sample = EventUi(
+        id = "1",
+        title = "Festival de Verão",
+        imageUrl = "",
+        dateText = "sáb, 12 ago · 21:00",
+        venueText = "Allianz Parque · São Paulo",
+        priceText = "a partir de R$ 120,00",
+    )
+    EventTicketsTheme {
+        HomeScreen(
+            state = HomeUiState(
+                selectedCityName = null,
+                featured = listOf(sample),
+                events = listOf(sample.copy(id = "2"), sample.copy(id = "3")),
             ),
             onEvent = {},
         )

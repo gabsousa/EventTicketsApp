@@ -1,12 +1,15 @@
 package com.eventickets.app.presentation.payment
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -18,13 +21,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.eventickets.app.core.designsystem.component.AppDialog
 import com.eventickets.app.core.designsystem.component.AppTopBar
+import com.eventickets.app.core.designsystem.component.LoadingOverlay
 import com.eventickets.app.core.designsystem.component.PrimaryButton
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
 import com.eventickets.app.core.designsystem.theme.spacing
@@ -34,7 +37,7 @@ import org.koin.androidx.compose.koinViewModel
 @Composable
 fun PaymentRoute(
     onNavigateBack: () -> Unit,
-    onOpenTickets: () -> Unit,
+    onOpenPurchaseSuccess: () -> Unit,
     viewModel: PaymentViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -42,7 +45,7 @@ fun PaymentRoute(
     LaunchedEffect(Unit) {
         viewModel.effects.collect { effect ->
             when (effect) {
-                PaymentEffect.OpenTickets -> onOpenTickets()
+                PaymentEffect.OpenPurchaseSuccess -> onOpenPurchaseSuccess()
                 PaymentEffect.NavigateBack -> onNavigateBack()
             }
         }
@@ -51,79 +54,86 @@ fun PaymentRoute(
     PaymentScreen(state = state, onEvent = viewModel::onEvent)
 }
 
+/**
+ * Stateless: recebe estado + um único callback de eventos.
+ *
+ * Enquanto [PaymentUiState.isProcessing] é verdadeiro: o botão de pagar fica desabilitado,
+ * o back do sistema é ignorado ([BackHandler]) e um [LoadingOverlay] cobre a tela inteira —
+ * nenhum elemento (topo, campos, botão) pode ser tocado até o resultado chegar.
+ */
 @Composable
 fun PaymentScreen(
     state: PaymentUiState,
     onEvent: (PaymentEvent) -> Unit,
 ) {
-    if (state.showSuccess) {
-        AppDialog(
-            title = "Pagamento aprovado",
-            message = "Seus ingressos já estão disponíveis em Meus ingressos.",
-            confirmText = "Ver ingressos",
-            onConfirm = { onEvent(PaymentEvent.SuccessAcknowledged) },
-            onDismiss = { onEvent(PaymentEvent.SuccessAcknowledged) },
-        )
+    BackHandler(enabled = state.isProcessing) {
+        // Consome o back do sistema: nenhuma interação é permitida durante o processamento.
     }
 
-    state.errorMessage?.let { message ->
+    val failure = state.status as? PaymentStatus.Failure
+    if (failure != null) {
         AppDialog(
             title = "Não foi possível concluir",
-            message = message.asString(),
+            message = failure.message.asString(),
             confirmText = "Ok",
             onConfirm = { onEvent(PaymentEvent.ErrorDismissed) },
             onDismiss = { onEvent(PaymentEvent.ErrorDismissed) },
         )
     }
 
-    Scaffold(
-        topBar = {
-            AppTopBar(title = "Pagamento", onNavigateBack = { onEvent(PaymentEvent.BackClicked) })
-        },
-        bottomBar = {
-            PrimaryButton(
-                text = "Pagar ${state.totalText}",
-                onClick = { onEvent(PaymentEvent.PayClicked) },
-                enabled = state.canPay,
-                loading = state.isProcessing,
+    Box(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
+            topBar = {
+                AppTopBar(title = "Pagamento", onNavigateBack = { onEvent(PaymentEvent.BackClicked) })
+            },
+            bottomBar = {
+                PrimaryButton(
+                    text = "Pagar com Cielo",
+                    onClick = { onEvent(PaymentEvent.PayClicked) },
+                    enabled = state.canPay,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(MaterialTheme.spacing.md),
+                )
+            },
+        ) { padding ->
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .fillMaxSize()
+                    .padding(padding)
+                    .verticalScroll(rememberScrollState())
                     .padding(MaterialTheme.spacing.md),
-            )
-        },
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(MaterialTheme.spacing.md),
-            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md),
-        ) {
-            Text(state.eventTitle, style = MaterialTheme.typography.titleLarge)
+                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md),
+            ) {
+                Text(state.eventTitle, style = MaterialTheme.typography.titleLarge)
 
-            OrderSummary(state = state)
+                OrderSummary(state = state)
 
-            HorizontalDivider()
+                HorizontalDivider()
 
-            Text("Dados do comprador", style = MaterialTheme.typography.titleMedium)
-            OutlinedTextField(
-                value = state.buyerEmail,
-                onValueChange = { onEvent(PaymentEvent.EmailChanged(it)) },
-                label = { Text("E-mail") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Email,
-                    imeAction = ImeAction.Done,
-                ),
-            )
+                Text("Dados do comprador", style = MaterialTheme.typography.titleMedium)
+                OutlinedTextField(
+                    value = state.buyerEmail,
+                    onValueChange = { onEvent(PaymentEvent.EmailChanged(it)) },
+                    label = { Text("E-mail") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Email,
+                        imeAction = ImeAction.Done,
+                    ),
+                )
 
-            Text("Forma de pagamento", style = MaterialTheme.typography.titleMedium)
-            PaymentMethodSelector(
-                selected = state.selectedMethod,
-                onSelected = { onEvent(PaymentEvent.MethodSelected(it)) },
-            )
+                Text("Forma de pagamento", style = MaterialTheme.typography.titleMedium)
+                PaymentMethodSelector(
+                    selected = state.selectedMethod,
+                    onSelected = { onEvent(PaymentEvent.MethodSelected(it)) },
+                )
+            }
+        }
+
+        if (state.isProcessing) {
+            LoadingOverlay(message = "Processando pagamento…")
         }
     }
 }
@@ -136,7 +146,14 @@ private fun OrderSummary(state: PaymentUiState) {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text("${line.quantityText} ${line.name}", style = MaterialTheme.typography.bodyLarge)
+                Column {
+                    Text(line.name, style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        text = "${line.quantityText} · ${line.unitPriceText} cada",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 Text(line.subtotalText, style = MaterialTheme.typography.bodyLarge)
             }
         }
@@ -177,11 +194,47 @@ private fun PaymentScreenPreview() {
             state = PaymentUiState(
                 eventTitle = "Festival de Verão",
                 lines = listOf(
-                    CartLineUi("1", "Pista", "2x", "R$ 240,00"),
-                    CartLineUi("2", "VIP", "1x", "R$ 350,00"),
+                    CartLineUi("1", "Pista", "2x", "R$ 120,00", "R$ 240,00"),
+                    CartLineUi("2", "VIP", "1x", "R$ 350,00", "R$ 350,00"),
                 ),
                 totalText = "R$ 590,00",
                 buyerEmail = "cliente@email.com",
+            ),
+            onEvent = {},
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun PaymentScreenProcessingPreview() {
+    EventTicketsTheme {
+        PaymentScreen(
+            state = PaymentUiState(
+                eventTitle = "Festival de Verão",
+                lines = listOf(CartLineUi("1", "Pista", "2x", "R$ 120,00", "R$ 240,00")),
+                totalText = "R$ 240,00",
+                buyerEmail = "cliente@email.com",
+                status = PaymentStatus.Loading,
+            ),
+            onEvent = {},
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun PaymentScreenErrorPreview() {
+    EventTicketsTheme {
+        PaymentScreen(
+            state = PaymentUiState(
+                eventTitle = "Festival de Verão",
+                lines = listOf(CartLineUi("1", "Pista", "2x", "R$ 120,00", "R$ 240,00")),
+                totalText = "R$ 240,00",
+                buyerEmail = "cliente@email.com",
+                status = PaymentStatus.Failure(
+                    com.eventickets.app.core.ui.UiText.Dynamic("Pagamento recusado. Tente outro método."),
+                ),
             ),
             onEvent = {},
         )

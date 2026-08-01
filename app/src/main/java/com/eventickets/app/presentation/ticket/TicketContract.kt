@@ -13,6 +13,7 @@ data class TicketUi(
 
 data class TicketUiState(
     val isLoading: Boolean = false,
+    val selectedCityName: String? = null,
     val tickets: List<TicketUi> = emptyList(),
     val errorMessage: UiText? = null,
 ) {
@@ -22,9 +23,9 @@ data class TicketUiState(
 
 sealed interface TicketEvent {
     data object Retry : TicketEvent
-    data object BackClicked : TicketEvent
+    data object CityClicked : TicketEvent
 }
 
 sealed interface TicketEffect {
-    data object NavigateBack : TicketEffect
+    data object OpenCityPicker : TicketEffect
 }

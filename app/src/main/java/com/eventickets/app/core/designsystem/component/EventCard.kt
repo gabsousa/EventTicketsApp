@@ -20,9 +20,13 @@ import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
 import com.eventickets.app.core.designsystem.theme.spacing
 
 /**
- * Card de evento do Design System. Recebe apenas dados JÁ formatados (String) e um callback
+ * Card de evento do Design System. Recebe apenas dados JÁ formatados (String) e callbacks
  * de clique — sem dependência do modelo de domínio. Isso o torna reutilizável e testável em
  * isolamento; a formatação (data, preço) é responsabilidade da ViewModel.
+ *
+ * `onBuyClick` por padrão dispara a mesma ação de `onClick` (abrir o evento) — hoje o app
+ * não tem compra direta pelo card, então o botão "Comprar" é apenas um atalho visual para
+ * a mesma navegação do card inteiro.
  */
 @Composable
 fun EventCard(
@@ -33,6 +37,7 @@ fun EventCard(
     priceText: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onBuyClick: () -> Unit = onClick,
 ) {
     Card(
         onClick = onClick,
@@ -72,6 +77,13 @@ fun EventCard(
                     text = priceText,
                     style = MaterialTheme.typography.labelLarge,
                     modifier = Modifier.padding(top = MaterialTheme.spacing.sm),
+                )
+                PrimaryButton(
+                    text = "Comprar",
+                    onClick = onBuyClick,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = MaterialTheme.spacing.sm),
                 )
             }
         }

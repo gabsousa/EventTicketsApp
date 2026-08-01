@@ -17,6 +17,7 @@ fun AppError.toUiText(): UiText = when (this) {
     AppError.Unauthorized -> UiText.Resource(R.string.error_unauthorized)
     is AppError.PaymentDeclined ->
         reason?.let { UiText.Dynamic(it) } ?: UiText.Resource(R.string.error_payment_declined)
+    AppError.PaymentCancelled -> UiText.Resource(R.string.error_payment_cancelled)
     AppError.EmptyCart -> UiText.Resource(R.string.error_empty_cart)
     AppError.QuantityUnavailable -> UiText.Resource(R.string.error_quantity_unavailable)
     is AppError.Unknown -> UiText.Resource(R.string.error_unknown)

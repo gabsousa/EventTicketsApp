@@ -2,6 +2,7 @@ package com.eventickets.app.presentation.payment
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.eventickets.app.core.result.AppError
 import com.eventickets.app.core.result.Resource
 import com.eventickets.app.core.ui.toUiText
 import com.eventickets.app.core.util.EventFormatter
@@ -19,8 +20,14 @@ import kotlinx.coroutines.launch
 
 /**
  * ViewModel de pagamento. Lê o carrinho iniciado nos detalhes, valida os dados do comprador
- * e delega a compra ao [PurchaseTicketsUseCase]. Toda a regra (validação, cobrança, emissão)
- * está no use case; aqui só há orquestração de estado de UI.
+ * e delega a compra ao [PurchaseTicketsUseCase]. Toda a regra (validação, cobrança, emissão,
+ * transição de estado) está aqui — a tela só renderiza [PaymentUiState.status] e envia eventos.
+ *
+ * Robustez contra pagamento duplicado: [pay] verifica o status ATUAL antes de fazer qualquer
+ * coisa e ignora silenciosamente uma nova tentativa enquanto [PaymentStatus.Loading] estiver
+ * ativo. Isso não depende de o botão estar desabilitado a tempo na UI (que é só a primeira
+ * linha de defesa) — mesmo dois cliques quase simultâneos, antes de qualquer recomposição,
+ * resultam em uma única chamada ao gateway.
  */
 class PaymentViewModel(
     private val getCheckoutCart: GetCheckoutCartUseCase,
@@ -49,42 +56,59 @@ class PaymentViewModel(
                 _uiState.value = _uiState.value.copy(selectedMethod = event.method)
 
             PaymentEvent.PayClicked -> pay()
-            PaymentEvent.BackClicked -> emit(PaymentEffect.NavigateBack)
-            PaymentEvent.ErrorDismissed ->
-                _uiState.value = _uiState.value.copy(errorMessage = null)
+            PaymentEvent.BackClicked -> onBackClicked()
 
-            PaymentEvent.SuccessAcknowledged -> {
-                clearCheckout()
-                emit(PaymentEffect.OpenTickets)
-            }
+            PaymentEvent.ErrorDismissed ->
+                _uiState.value = _uiState.value.copy(status = PaymentStatus.Idle)
         }
+    }
+
+    private fun onBackClicked() {
+        // Enquanto o pagamento está em andamento, nenhuma interação é permitida — nem voltar.
+        if (_uiState.value.status is PaymentStatus.Loading) return
+        emit(PaymentEffect.NavigateBack)
     }
 
     private fun pay() {
         val currentCart = cart ?: return
-        val state = _uiState.value
+        val current = _uiState.value
+
+        // Trava de reentrância: um segundo PayClicked enquanto já há um pagamento em voo
+        // (mesmo antes da UI recompor o botão desabilitado) é completamente ignorado.
+        if (current.status is PaymentStatus.Loading) return
+        if (!current.canPay) return
 
         viewModelScope.launch {
-            _uiState.value = state.copy(isProcessing = true, errorMessage = null)
+            _uiState.value = current.copy(status = PaymentStatus.Loading)
 
             // Em produção, o token viria de um SDK de tokenização da adquirente; nunca o número
             // do cartão em si. Para PIX não há token de cartão.
-            val cardToken = if (state.selectedMethod == PaymentMethod.CREDIT_CARD) "tok_mock" else null
+            val cardToken = if (current.selectedMethod == PaymentMethod.CREDIT_CARD) "tok_mock" else null
 
             val result = purchaseTickets(
                 cart = currentCart,
-                method = state.selectedMethod,
+                method = current.selectedMethod,
                 cardToken = cardToken,
-                buyerEmail = state.buyerEmail.trim(),
+                buyerEmail = current.buyerEmail.trim(),
             )
 
-            _uiState.value = when (result) {
-                is Resource.Success -> _uiState.value.copy(isProcessing = false, showSuccess = true)
-                is Resource.Failure -> _uiState.value.copy(
-                    isProcessing = false,
-                    errorMessage = result.error.toUiText(),
-                )
+            when (result) {
+                is Resource.Success -> {
+                    _uiState.value = _uiState.value.copy(status = PaymentStatus.Success)
+                    clearCheckout()
+                    emit(PaymentEffect.OpenPurchaseSuccess)
+                }
+                is Resource.Failure -> onPaymentFailed(result.error)
             }
+        }
+    }
+
+    private fun onPaymentFailed(error: AppError) {
+        if (error == AppError.PaymentCancelled) {
+            _uiState.value = _uiState.value.copy(status = PaymentStatus.Cancelled)
+            emit(PaymentEffect.NavigateBack)
+        } else {
+            _uiState.value = _uiState.value.copy(status = PaymentStatus.Failure(error.toUiText()))
         }
     }
 
@@ -97,6 +121,7 @@ class PaymentViewModel(
                     ticketTypeId = selection.ticketType.id,
                     name = selection.ticketType.name,
                     quantityText = "${selection.quantity}x",
+                    unitPriceText = EventFormatter.price(selection.ticketType.price),
                     subtotalText = EventFormatter.price(selection.subtotal),
                 )
             },

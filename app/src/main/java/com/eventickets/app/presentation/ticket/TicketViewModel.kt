@@ -6,6 +6,7 @@ import com.eventickets.app.core.result.Resource
 import com.eventickets.app.core.ui.toUiText
 import com.eventickets.app.core.util.EventFormatter
 import com.eventickets.app.domain.model.Ticket
+import com.eventickets.app.domain.usecase.ObserveSelectedCityUseCase
 import com.eventickets.app.domain.usecase.ObserveTicketsUseCase
 import com.eventickets.app.domain.usecase.RefreshTicketsUseCase
 import kotlinx.coroutines.channels.Channel
@@ -22,6 +23,7 @@ import kotlinx.coroutines.launch
 class TicketViewModel(
     private val observeTickets: ObserveTicketsUseCase,
     private val refreshTickets: RefreshTicketsUseCase,
+    private val observeSelectedCity: ObserveSelectedCityUseCase,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(TicketUiState(isLoading = true))
@@ -32,13 +34,14 @@ class TicketViewModel(
 
     init {
         observe()
+        observeCity()
         refresh()
     }
 
     fun onEvent(event: TicketEvent) {
         when (event) {
             TicketEvent.Retry -> refresh()
-            TicketEvent.BackClicked -> emit(TicketEffect.NavigateBack)
+            TicketEvent.CityClicked -> emit(TicketEffect.OpenCityPicker)
         }
     }
 
@@ -49,6 +52,14 @@ class TicketViewModel(
                     isLoading = false,
                     tickets = tickets.map { it.toUi() },
                 )
+            }
+        }
+    }
+
+    private fun observeCity() {
+        viewModelScope.launch {
+            observeSelectedCity().collect { city ->
+                _uiState.value = _uiState.value.copy(selectedCityName = city?.displayName)
             }
         }
     }

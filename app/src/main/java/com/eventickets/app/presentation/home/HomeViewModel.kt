@@ -43,8 +43,6 @@ class HomeViewModel(
         when (event) {
             HomeEvent.Load, HomeEvent.Retry -> load()
             HomeEvent.CityClicked -> emit(HomeEffect.OpenCityPicker)
-            HomeEvent.SearchClicked -> emit(HomeEffect.OpenSearch)
-            HomeEvent.TicketsClicked -> emit(HomeEffect.OpenTickets)
             is HomeEvent.EventClicked -> emit(HomeEffect.OpenEventDetails(event.eventId))
         }
     }

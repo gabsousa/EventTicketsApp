@@ -14,11 +14,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.eventickets.app.core.designsystem.component.AppSearchBar
 import com.eventickets.app.core.designsystem.component.AppTopBar
+import com.eventickets.app.core.designsystem.component.CityPickerSkeleton
+import com.eventickets.app.core.designsystem.component.EmptyState
 import com.eventickets.app.core.designsystem.component.ErrorView
-import com.eventickets.app.core.designsystem.component.LoadingIndicator
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
 import com.eventickets.app.core.designsystem.theme.spacing
 import com.eventickets.app.domain.model.City
@@ -42,6 +45,10 @@ fun CityPickerRoute(
     CityPickerScreen(state = state, onEvent = viewModel::onEvent)
 }
 
+/**
+ * Stateless: recebe estado + um único callback de eventos. Toda decisão (o que buscar,
+ * o que selecionar, quando voltar) é resolvida pela ViewModel — aqui só há renderização.
+ */
 @Composable
 fun CityPickerScreen(
     state: CityPickerUiState,
@@ -53,30 +60,65 @@ fun CityPickerScreen(
             onNavigateBack = { onEvent(CityPickerEvent.BackClicked) },
         )
 
+        AppSearchBar(
+            query = state.query,
+            onQueryChange = { onEvent(CityPickerEvent.QueryChanged(it)) },
+            placeholder = "Buscar cidade",
+            modifier = Modifier.padding(
+                horizontal = MaterialTheme.spacing.md,
+                vertical = MaterialTheme.spacing.sm,
+            ),
+        )
+
+        CityRow(
+            text = "Todos os lugares",
+            emphasized = true,
+            onClick = { onEvent(CityPickerEvent.AllPlacesSelected) },
+        )
+        HorizontalDivider()
+
         when {
-            state.isLoading -> LoadingIndicator()
+            state.isLoading -> CityPickerSkeleton()
             state.errorMessage != null -> ErrorView(
                 message = state.errorMessage.asString(),
                 onRetry = { onEvent(CityPickerEvent.Retry) },
             )
+            state.showEmpty -> EmptyState(
+                title = "Nenhuma cidade encontrada",
+                subtitle = "Tente buscar por outro nome",
+            )
             else -> LazyColumn(modifier = Modifier.fillMaxSize()) {
                 items(state.cities, key = { it.id }) { city ->
-                    Text(
+                    CityRow(
                         text = city.displayName,
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onEvent(CityPickerEvent.CitySelected(city)) }
-                            .padding(
-                                horizontal = MaterialTheme.spacing.md,
-                                vertical = MaterialTheme.spacing.md,
-                            ),
+                        onClick = { onEvent(CityPickerEvent.CitySelected(city)) },
                     )
                     HorizontalDivider()
                 }
             }
         }
     }
+}
+
+/** Linha reutilizada tanto para "Todos os lugares" quanto para cada cidade — evita duplicação. */
+@Composable
+private fun CityRow(
+    text: String,
+    onClick: () -> Unit,
+    emphasized: Boolean = false,
+) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyLarge,
+        fontWeight = if (emphasized) FontWeight.SemiBold else FontWeight.Normal,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(
+                horizontal = MaterialTheme.spacing.md,
+                vertical = MaterialTheme.spacing.md,
+            ),
+    )
 }
 
 @Preview(showBackground = true)
@@ -91,6 +133,17 @@ private fun CityPickerScreenPreview() {
                     City("3", "Belo Horizonte", "MG"),
                 ),
             ),
+            onEvent = {},
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun CityPickerScreenEmptyPreview() {
+    EventTicketsTheme {
+        CityPickerScreen(
+            state = CityPickerUiState(query = "Zzz"),
             onEvent = {},
         )
     }

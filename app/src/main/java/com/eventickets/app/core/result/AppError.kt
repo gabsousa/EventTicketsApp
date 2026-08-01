@@ -24,8 +24,11 @@ sealed interface AppError {
     /** Falha de autenticação/autorização (401/403). */
     data object Unauthorized : AppError
 
-    /** Pagamento recusado pela adquirente/gateway. */
+    /** Pagamento recusado pela adquirente/gateway (cartão sem saldo, dados inválidos etc.). */
     data class PaymentDeclined(val reason: String?) : AppError
+
+    /** Pagamento cancelado pelo próprio usuário durante o processamento (ex.: no terminal Cielo). */
+    data object PaymentCancelled : AppError
 
     /** Nenhum ingresso selecionado ao tentar finalizar a compra. */
     data object EmptyCart : AppError

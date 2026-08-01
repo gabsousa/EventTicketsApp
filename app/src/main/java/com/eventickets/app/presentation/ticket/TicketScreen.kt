@@ -23,9 +23,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.eventickets.app.core.designsystem.component.AppTopBar
 import com.eventickets.app.core.designsystem.component.EmptyState
 import com.eventickets.app.core.designsystem.component.ErrorView
+import com.eventickets.app.core.designsystem.component.FilterHeader
 import com.eventickets.app.core.designsystem.component.LoadingIndicator
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
 import com.eventickets.app.core.designsystem.theme.spacing
@@ -33,7 +33,7 @@ import org.koin.androidx.compose.koinViewModel
 
 @Composable
 fun TicketRoute(
-    onNavigateBack: () -> Unit,
+    onOpenCityPicker: () -> Unit,
     viewModel: TicketViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -41,7 +41,7 @@ fun TicketRoute(
     LaunchedEffect(Unit) {
         viewModel.effects.collect { effect ->
             when (effect) {
-                TicketEffect.NavigateBack -> onNavigateBack()
+                TicketEffect.OpenCityPicker -> onOpenCityPicker()
             }
         }
     }
@@ -56,7 +56,10 @@ fun TicketScreen(
 ) {
     Scaffold(
         topBar = {
-            AppTopBar(title = "Meus ingressos", onNavigateBack = { onEvent(TicketEvent.BackClicked) })
+            FilterHeader(
+                cityName = state.selectedCityName ?: "Escolher cidade",
+                onClick = { onEvent(TicketEvent.CityClicked) },
+            )
         },
     ) { padding ->
         when {

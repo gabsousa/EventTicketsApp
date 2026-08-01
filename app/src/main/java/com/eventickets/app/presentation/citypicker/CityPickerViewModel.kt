@@ -14,6 +14,14 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
+/**
+ * ViewModel do seletor de cidade. Busca a lista uma única vez (remoto) e, a partir daí,
+ * a busca por nome é um filtro local sobre essa lista em cache — instantâneo, sem nova
+ * chamada de rede e sem loading. Selecionar uma cidade (ou "Todos os lugares") atualiza o
+ * estado compartilhado via [SelectCityUseCase]; como Home e Search observam essa mesma
+ * fonte ([com.eventickets.app.domain.usecase.ObserveSelectedCityUseCase]), elas se
+ * atualizam automaticamente — o CityPicker não precisa (nem deve) saber disso.
+ */
 class CityPickerViewModel(
     private val getCities: GetCitiesUseCase,
     private val selectCity: SelectCityUseCase,
@@ -25,6 +33,9 @@ class CityPickerViewModel(
     private val _effects = Channel<CityPickerEffect>(Channel.BUFFERED)
     val effects = _effects.receiveAsFlow()
 
+    /** Lista completa vinda da rede, sem filtro — permite filtrar localmente ao digitar. */
+    private var allCities: List<City> = emptyList()
+
     init {
         load()
     }
@@ -33,11 +44,20 @@ class CityPickerViewModel(
         when (event) {
             CityPickerEvent.Load, CityPickerEvent.Retry -> load()
             CityPickerEvent.BackClicked -> emit(CityPickerEffect.NavigateBack)
+            is CityPickerEvent.QueryChanged -> onQueryChanged(event.query)
             is CityPickerEvent.CitySelected -> onCitySelected(event.city)
+            CityPickerEvent.AllPlacesSelected -> onCitySelected(city = null)
         }
     }
 
-    private fun onCitySelected(city: City) {
+    private fun onQueryChanged(query: String) {
+        _uiState.value = _uiState.value.copy(
+            query = query,
+            cities = allCities.filterByQuery(query),
+        )
+    }
+
+    private fun onCitySelected(city: City?) {
         viewModelScope.launch {
             selectCity(city)
             _effects.send(CityPickerEffect.NavigateBack)
@@ -48,16 +68,25 @@ class CityPickerViewModel(
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
             when (val result = getCities()) {
-                is Resource.Success -> _uiState.value = _uiState.value.copy(
-                    isLoading = false,
-                    cities = result.data,
-                )
+                is Resource.Success -> {
+                    allCities = result.data
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        cities = allCities.filterByQuery(_uiState.value.query),
+                    )
+                }
                 is Resource.Failure -> _uiState.value = _uiState.value.copy(
                     isLoading = false,
                     errorMessage = result.error.toUiText(),
                 )
             }
         }
+    }
+
+    private fun List<City>.filterByQuery(query: String): List<City> {
+        val normalized = query.trim()
+        if (normalized.isEmpty()) return this
+        return filter { it.displayName.contains(normalized, ignoreCase = true) }
     }
 
     private fun emit(effect: CityPickerEffect) {

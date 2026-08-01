@@ -42,8 +42,8 @@ class RemotePaymentGateway(
 
     private fun ChargeResponseDto.toConfirmation(
         request: PaymentRequest,
-    ): Resource<PaymentConfirmation> =
-        if (status.equals("APPROVED", ignoreCase = true) && transactionId != null) {
+    ): Resource<PaymentConfirmation> = when {
+        status.equals("APPROVED", ignoreCase = true) && transactionId != null ->
             Resource.Success(
                 PaymentConfirmation(
                     transactionId = transactionId,
@@ -51,7 +51,9 @@ class RemotePaymentGateway(
                     paidAmount = Money(paidAmountCents),
                 ),
             )
-        } else {
+        status.equals("CANCELLED", ignoreCase = true) ->
+            Resource.Failure(AppError.PaymentCancelled)
+        else ->
             Resource.Failure(AppError.PaymentDeclined(declineReason))
-        }
+    }
 }
