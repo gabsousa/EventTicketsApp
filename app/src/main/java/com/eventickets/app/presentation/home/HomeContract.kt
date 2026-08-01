@@ -1,6 +1,8 @@
 package com.eventickets.app.presentation.home
 
+import androidx.compose.runtime.Immutable
 import com.eventickets.app.core.ui.UiText
+import com.eventickets.app.core.ui.cityLabel
 import com.eventickets.app.presentation.model.EventUi
 
 /**
@@ -12,6 +14,7 @@ import com.eventickets.app.presentation.model.EventUi
  * Toda comunicação tela <-> ViewModel passa por Event/Effect — a tela nunca chama
  * diretamente casos de uso nem navega por conta própria.
  */
+@Immutable
 data class HomeUiState(
     val isLoading: Boolean = false,
     val selectedCityName: String? = null,
@@ -24,11 +27,10 @@ data class HomeUiState(
 
     /** Rótulo exibido no [FilterHeader][com.eventickets.app.core.designsystem.component.FilterHeader]. */
     val cityLabel: String
-        get() = selectedCityName ?: "Todos os lugares"
+        get() = cityLabel(selectedCityName)
 }
 
 sealed interface HomeEvent {
-    data object Load : HomeEvent
     data object Retry : HomeEvent
     data object CityClicked : HomeEvent
     data class EventClicked(val eventId: String) : HomeEvent

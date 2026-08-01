@@ -10,7 +10,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -24,6 +23,7 @@ import com.eventickets.app.core.designsystem.component.ErrorView
 import com.eventickets.app.core.designsystem.component.EventCard
 import com.eventickets.app.core.designsystem.component.FilterHeader
 import com.eventickets.app.core.designsystem.component.HomeSkeleton
+import com.eventickets.app.core.designsystem.component.SectionTitle
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
 import com.eventickets.app.core.designsystem.theme.spacing
 import com.eventickets.app.presentation.model.EventUi
@@ -145,11 +145,6 @@ private fun HomeContent(
             }
         }
     }
-}
-
-@Composable
-private fun SectionTitle(text: String) {
-    Text(text = text, style = MaterialTheme.typography.titleLarge)
 }
 
 @Preview(showBackground = true)

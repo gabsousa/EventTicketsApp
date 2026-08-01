@@ -1,36 +1,49 @@
 package com.eventickets.app.data.repository
 
-import com.eventickets.app.core.network.safeApiCall
+import android.database.sqlite.SQLiteException
+import com.eventickets.app.core.result.AppError
 import com.eventickets.app.core.result.Resource
-import com.eventickets.app.core.result.map
-import com.eventickets.app.data.remote.api.EventTicketsApi
-import com.eventickets.app.data.remote.dto.CityDto
-import com.eventickets.app.data.remote.mapper.toDomain
+import com.eventickets.app.data.local.EventCatalogSynchronizer
+import com.eventickets.app.data.local.dao.EventDao
+import com.eventickets.app.data.local.datastore.UserPreferencesDataSource
 import com.eventickets.app.domain.model.City
 import com.eventickets.app.domain.repository.CityRepository
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 
 /**
- * Lista cidades via API e mantém a cidade selecionada como estado observável em memória.
- *
- * Mantida em [MutableStateFlow] (singleton no Koin) para que qualquer tela reaja à troca.
- * Persistência entre execuções ficaria natural com DataStore — deixado como ponto de extensão
- * para não acoplar o domínio a detalhes de armazenamento agora (YAGNI/KISS).
+ * Cidades não têm uma tabela própria — são derivadas dos eventos já sincronizados no Room
+ * (`SELECT DISTINCT city, state`, ver [EventDao.getDistinctCities]). A cidade SELECIONADA,
+ * por outro lado, é uma preferência do usuário e vive no [UserPreferencesDataSource]
+ * (DataStore), não no Room — sobrevive ao fechamento do app, e Room não é lugar para
+ * preferências de UI.
  */
 class CityRepositoryImpl(
-    private val api: EventTicketsApi,
+    private val synchronizer: EventCatalogSynchronizer,
+    private val eventDao: EventDao,
+    private val preferences: UserPreferencesDataSource,
 ) : CityRepository {
 
-    private val selectedCity = MutableStateFlow<City?>(null)
+    override suspend fun getCities(): Resource<List<City>> {
+        val syncFailure = synchronizer.ensureSynced()
+        val cities = try {
+            eventDao.getDistinctCities().first().map { City(id = it.city, name = it.city, state = it.state) }
+        } catch (e: SQLiteException) {
+            return Resource.Failure(AppError.LocalDatabaseError)
+        }
+        return if (cities.isEmpty() && syncFailure != null) syncFailure else Resource.Success(cities)
+    }
 
-    override suspend fun getCities(): Resource<List<City>> =
-        safeApiCall { api.getCities() }.map { it.map(CityDto::toDomain) }
-
-    override fun observeSelectedCity(): Flow<City?> = selectedCity.asStateFlow()
+    override fun observeSelectedCity(): Flow<City?> = combine(
+        preferences.selectedCityId,
+        preferences.selectedCityName,
+        preferences.selectedCityState,
+    ) { id, name, state ->
+        if (id != null && name != null) City(id = id, name = name, state = state.orEmpty()) else null
+    }
 
     override suspend fun selectCity(city: City?) {
-        selectedCity.value = city
+        preferences.setSelectedCity(id = city?.id, name = city?.name, state = city?.state)
     }
 }

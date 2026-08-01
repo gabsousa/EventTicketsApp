@@ -72,3 +72,11 @@ private fun LoadingOverlayPreview() {
         LoadingOverlay(message = "Processando pagamento…")
     }
 }
+
+@Preview(showBackground = true)
+@Composable
+private fun LoadingOverlayNoMessagePreview() {
+    EventTicketsTheme {
+        LoadingOverlay()
+    }
+}

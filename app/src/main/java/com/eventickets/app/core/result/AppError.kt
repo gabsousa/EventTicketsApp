@@ -36,6 +36,20 @@ sealed interface AppError {
     /** Quantidade escolhida excede o disponível ou o limite por pedido. */
     data object QuantityUnavailable : AppError
 
+    // Erros de dados LOCAIS (JSON em `assets/` + Room) — nunca reaproveitar Network/Server
+    // aqui. O app não tem backend hoje; se o carregamento de eventos falhar, a causa é sempre
+    // local (arquivo, formato ou banco), e a mensagem exibida deve refletir isso, não sugerir
+    // "verifique sua internet" para um problema que não tem nada a ver com rede.
+
+    /** `assets/events.json` não foi encontrado (falha ao abrir o asset). */
+    data object LocalFileNotFound : AppError
+
+    /** O conteúdo de `assets/events.json` não pôde ser interpretado (JSON inválido/campo incompatível). */
+    data class LocalDataCorrupted(val cause: String? = null) : AppError
+
+    /** Falha ao ler ou gravar no Room. */
+    data object LocalDatabaseError : AppError
+
     /** Qualquer falha não prevista. Mantém a mensagem original apenas para logs. */
     data class Unknown(val cause: String? = null) : AppError
 }

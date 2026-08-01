@@ -6,8 +6,8 @@ import com.eventickets.app.domain.gateway.PaymentGateway
 import com.eventickets.app.domain.model.Cart
 import com.eventickets.app.domain.model.PaymentMethod
 import com.eventickets.app.domain.model.PaymentRequest
-import com.eventickets.app.domain.model.Ticket
-import com.eventickets.app.domain.repository.OrderRepository
+import com.eventickets.app.domain.model.Purchase
+import com.eventickets.app.domain.repository.PurchaseRepository
 
 /**
  * Orquestra a compra ponta a ponta. É o coração da regra de negócio do app e por isso
@@ -15,21 +15,21 @@ import com.eventickets.app.domain.repository.OrderRepository
  *
  * Fluxo:
  *  1. valida o carrinho (não vazio + quantidades dentro do disponível/limite);
- *  2. cobra via [PaymentGateway] (porta — provedor plugável);
- *  3. só após confirmação de pagamento, materializa os ingressos no [OrderRepository].
+ *  2. cobra via [PaymentGateway] (porta — provedor plugável, hoje local, futuramente Cielo);
+ *  3. só após confirmação de pagamento, materializa a compra via [PurchaseRepository].
  *
  * Cada passo curto-circuita em falha, retornando um [AppError] tratado centralmente.
  */
 class PurchaseTicketsUseCase(
     private val paymentGateway: PaymentGateway,
-    private val orderRepository: OrderRepository,
+    private val purchaseRepository: PurchaseRepository,
 ) {
     suspend operator fun invoke(
         cart: Cart,
         method: PaymentMethod,
         cardToken: String?,
         buyerEmail: String,
-    ): Resource<List<Ticket>> {
+    ): Resource<List<Purchase>> {
 
         if (cart.isEmpty) return Resource.Failure(AppError.EmptyCart)
 
@@ -48,7 +48,7 @@ class PurchaseTicketsUseCase(
 
         return when (val payment = paymentGateway.charge(request)) {
             is Resource.Failure -> payment
-            is Resource.Success -> orderRepository.confirmOrder(cart, payment.data)
+            is Resource.Success -> purchaseRepository.confirmPurchase(cart, payment.data)
         }
     }
 }

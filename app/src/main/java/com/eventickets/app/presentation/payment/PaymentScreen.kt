@@ -29,8 +29,10 @@ import com.eventickets.app.core.designsystem.component.AppDialog
 import com.eventickets.app.core.designsystem.component.AppTopBar
 import com.eventickets.app.core.designsystem.component.LoadingOverlay
 import com.eventickets.app.core.designsystem.component.PrimaryButton
+import com.eventickets.app.core.designsystem.component.SectionTitle
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
 import com.eventickets.app.core.designsystem.theme.spacing
+import com.eventickets.app.core.ui.UiText
 import com.eventickets.app.domain.model.PaymentMethod
 import org.koin.androidx.compose.koinViewModel
 
@@ -105,13 +107,13 @@ fun PaymentScreen(
                     .padding(MaterialTheme.spacing.md),
                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md),
             ) {
-                Text(state.eventTitle, style = MaterialTheme.typography.titleLarge)
+                SectionTitle(text = state.eventTitle)
 
                 OrderSummary(state = state)
 
                 HorizontalDivider()
 
-                Text("Dados do comprador", style = MaterialTheme.typography.titleMedium)
+                SectionTitle(text = "Dados do comprador", style = MaterialTheme.typography.titleMedium)
                 OutlinedTextField(
                     value = state.buyerEmail,
                     onValueChange = { onEvent(PaymentEvent.EmailChanged(it)) },
@@ -124,7 +126,7 @@ fun PaymentScreen(
                     ),
                 )
 
-                Text("Forma de pagamento", style = MaterialTheme.typography.titleMedium)
+                SectionTitle(text = "Forma de pagamento", style = MaterialTheme.typography.titleMedium)
                 PaymentMethodSelector(
                     selected = state.selectedMethod,
                     onSelected = { onEvent(PaymentEvent.MethodSelected(it)) },
@@ -233,7 +235,7 @@ private fun PaymentScreenErrorPreview() {
                 totalText = "R$ 240,00",
                 buyerEmail = "cliente@email.com",
                 status = PaymentStatus.Failure(
-                    com.eventickets.app.core.ui.UiText.Dynamic("Pagamento recusado. Tente outro método."),
+                    UiText.Dynamic("Pagamento recusado. Tente outro método."),
                 ),
             ),
             onEvent = {},

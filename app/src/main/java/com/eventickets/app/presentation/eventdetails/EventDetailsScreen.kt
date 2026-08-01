@@ -35,8 +35,10 @@ import com.eventickets.app.core.designsystem.component.ErrorView
 import com.eventickets.app.core.designsystem.component.EventDetailsSkeleton
 import com.eventickets.app.core.designsystem.component.PrimaryButton
 import com.eventickets.app.core.designsystem.component.QuantitySelector
+import com.eventickets.app.core.designsystem.component.SectionTitle
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
 import com.eventickets.app.core.designsystem.theme.spacing
+import com.eventickets.app.core.ui.UiText
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
@@ -139,9 +141,8 @@ private fun DetailsContent(
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(top = MaterialTheme.spacing.md),
                 )
-                Text(
-                    "Ingressos",
-                    style = MaterialTheme.typography.titleLarge,
+                SectionTitle(
+                    text = "Ingressos",
                     modifier = Modifier.padding(top = MaterialTheme.spacing.lg),
                 )
             }
@@ -256,7 +257,7 @@ private fun EventDetailsScreenErrorPreview() {
     EventTicketsTheme {
         EventDetailsScreen(
             state = EventDetailsUiState(
-                errorMessage = com.eventickets.app.core.ui.UiText.Dynamic("Não foi possível carregar o evento."),
+                errorMessage = UiText.Dynamic("Não foi possível carregar o evento."),
             ),
             onEvent = {},
         )

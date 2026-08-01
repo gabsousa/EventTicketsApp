@@ -1,6 +1,8 @@
 package com.eventickets.app.presentation.search
 
+import androidx.compose.runtime.Immutable
 import com.eventickets.app.core.ui.UiText
+import com.eventickets.app.core.ui.cityLabel
 import com.eventickets.app.presentation.model.EventUi
 
 /** Ordenação aplicada aos resultados, por nome do evento. */
@@ -9,6 +11,7 @@ enum class SortOrder(val label: String) {
     Z_A("Z-A"),
 }
 
+@Immutable
 data class SearchUiState(
     val query: String = "",
     val selectedCityName: String? = null,
@@ -23,7 +26,7 @@ data class SearchUiState(
 
     /** Rótulo exibido no [FilterHeader][com.eventickets.app.core.designsystem.component.FilterHeader]. */
     val cityLabel: String
-        get() = selectedCityName ?: "Todos os lugares"
+        get() = cityLabel(selectedCityName)
 }
 
 sealed interface SearchEvent {

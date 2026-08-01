@@ -4,10 +4,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.eventickets.app.core.result.Resource
 import com.eventickets.app.core.ui.toUiText
+import com.eventickets.app.domain.usecase.ObserveSearchSortOrderUseCase
 import com.eventickets.app.domain.usecase.ObserveSelectedCityUseCase
 import com.eventickets.app.domain.usecase.SearchEventsUseCase
+import com.eventickets.app.domain.usecase.SetSearchSortOrderUseCase
 import com.eventickets.app.presentation.model.EventUi
 import com.eventickets.app.presentation.model.toUi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,12 +25,15 @@ import kotlinx.coroutines.launch
  * a cada tecla — a regra de "quando buscar" fica aqui, longe do composable.
  *
  * Consulta vazia (texto apagado) busca todos os eventos novamente — não é um atalho local,
- * é uma busca remota como qualquer outra (por isso mostra loading). Já a ordenação (A-Z/Z-A)
- * é aplicada localmente sobre o último resultado buscado, sem nova chamada de rede.
+ * é uma busca no Room como qualquer outra (por isso mostra loading). Já a ordenação (A-Z/Z-A)
+ * é aplicada localmente sobre o último resultado buscado (sem nova consulta) e persistida em
+ * DataStore — reaberto o app, a última ordenação escolhida continua valendo.
  */
 class SearchViewModel(
     private val searchEvents: SearchEventsUseCase,
     private val observeSelectedCity: ObserveSelectedCityUseCase,
+    private val observeSearchSortOrder: ObserveSearchSortOrderUseCase,
+    private val setSearchSortOrder: SetSearchSortOrderUseCase,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SearchUiState())
@@ -39,12 +45,16 @@ class SearchViewModel(
     private val queryFlow = MutableStateFlow("")
     private var selectedCityId: String? = null
 
-    /** Último resultado vindo da rede, sem ordenação aplicada — permite reordenar sem novo fetch. */
+    /** Último resultado vindo do Room, sem ordenação aplicada — permite reordenar sem novo fetch. */
     private var lastResults: List<EventUi> = emptyList()
+
+    /** Garante que apenas o `runSearch()` mais recente termine escrevendo em [_uiState]. */
+    private var searchJob: Job? = null
 
     init {
         observeCity()
         observeQuery()
+        observeSortOrderPreference()
     }
 
     fun onEvent(event: SearchEvent) {
@@ -67,6 +77,18 @@ class SearchViewModel(
             sortOrder = order,
             results = lastResults.sortedFor(order),
         )
+        // Persiste em DataStore; o valor também volta via observeSortOrderPreference() (Single
+        // Source of Truth), mas atualizamos o estado aqui também para resposta imediata na UI.
+        viewModelScope.launch { setSearchSortOrder(order == SortOrder.A_Z) }
+    }
+
+    private fun observeSortOrderPreference() {
+        viewModelScope.launch {
+            observeSearchSortOrder().collect { ascending ->
+                val order = if (ascending) SortOrder.A_Z else SortOrder.Z_A
+                _uiState.value = _uiState.value.copy(sortOrder = order, results = lastResults.sortedFor(order))
+            }
+        }
     }
 
     private fun observeCity() {
@@ -89,11 +111,18 @@ class SearchViewModel(
         }
     }
 
+    /**
+     * Cancela uma busca anterior ainda em voo antes de iniciar a próxima. `runSearch` tem
+     * TRÊS gatilhos independentes (debounce da digitação, troca de cidade, Retry) — sem
+     * cancelar a chamada anterior, uma resposta antiga poderia chegar depois e sobrescrever
+     * um resultado mais novo já exibido na tela.
+     */
     private fun runSearch(query: String) {
-        viewModelScope.launch {
+        searchJob?.cancel()
+        searchJob = viewModelScope.launch {
             val normalized = query.trim()
 
-            // Consulta curta demais (1 caractere): regra local, não bate na rede — sem loading.
+            // Consulta curta demais (1 caractere): regra local, não bate no Room — sem loading.
             if (normalized.isNotEmpty() && normalized.length < SearchEventsUseCase.MIN_QUERY_LENGTH) {
                 lastResults = emptyList()
                 _uiState.value = _uiState.value.copy(
@@ -105,7 +134,7 @@ class SearchViewModel(
                 return@launch
             }
 
-            // Daqui em diante é sempre uma busca remota (inclusive com texto vazio == "todos").
+            // Daqui em diante é sempre uma consulta ao Room (inclusive com texto vazio == "todos").
             _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
 
             when (val result = searchEvents(normalized, selectedCityId)) {

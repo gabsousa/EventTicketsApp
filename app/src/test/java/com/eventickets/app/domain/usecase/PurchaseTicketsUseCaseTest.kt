@@ -8,10 +8,10 @@ import com.eventickets.app.domain.model.Money
 import com.eventickets.app.domain.model.PaymentConfirmation
 import com.eventickets.app.domain.model.PaymentMethod
 import com.eventickets.app.domain.model.PaymentRequest
-import com.eventickets.app.domain.model.Ticket
+import com.eventickets.app.domain.model.Purchase
 import com.eventickets.app.domain.model.TicketSelection
 import com.eventickets.app.domain.model.TicketType
-import com.eventickets.app.domain.repository.OrderRepository
+import com.eventickets.app.domain.repository.PurchaseRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -40,13 +40,14 @@ class PurchaseTicketsUseCaseTest {
         eventId = "e1",
         eventTitle = "Show",
         venue = "Arena",
+        city = "São Paulo",
         eventDateTime = LocalDateTime.now(),
         selections = listOf(TicketSelection(ticketType, quantity)),
     )
 
     @Test
     fun `retorna EmptyCart quando o carrinho esta vazio`() = runTest {
-        val useCase = PurchaseTicketsUseCase(ApprovingGateway, RecordingOrderRepository())
+        val useCase = PurchaseTicketsUseCase(ApprovingGateway, RecordingPurchaseRepository())
 
         val result = useCase(
             cart = cart(quantity = 0).copy(selections = emptyList()),
@@ -60,7 +61,7 @@ class PurchaseTicketsUseCaseTest {
 
     @Test
     fun `retorna QuantityUnavailable quando excede o limite por pedido`() = runTest {
-        val useCase = PurchaseTicketsUseCase(ApprovingGateway, RecordingOrderRepository())
+        val useCase = PurchaseTicketsUseCase(ApprovingGateway, RecordingPurchaseRepository())
 
         val result = useCase(
             cart = cart(quantity = 5), // maxPerOrder = 4
@@ -74,24 +75,24 @@ class PurchaseTicketsUseCaseTest {
 
     @Test
     fun `nao confirma pedido quando o pagamento e recusado`() = runTest {
-        val orderRepo = RecordingOrderRepository()
-        val useCase = PurchaseTicketsUseCase(DecliningGateway, orderRepo)
+        val purchaseRepo = RecordingPurchaseRepository()
+        val useCase = PurchaseTicketsUseCase(DecliningGateway, purchaseRepo)
 
         val result = useCase(cart(2), PaymentMethod.CREDIT_CARD, "tok", "a@b.com")
 
         assertTrue(result is Resource.Failure)
-        assertEquals(0, orderRepo.confirmCount)
+        assertEquals(0, purchaseRepo.confirmCount)
     }
 
     @Test
-    fun `confirma pedido e emite ingressos quando o pagamento e aprovado`() = runTest {
-        val orderRepo = RecordingOrderRepository()
-        val useCase = PurchaseTicketsUseCase(ApprovingGateway, orderRepo)
+    fun `confirma pedido e emite compra quando o pagamento e aprovado`() = runTest {
+        val purchaseRepo = RecordingPurchaseRepository()
+        val useCase = PurchaseTicketsUseCase(ApprovingGateway, purchaseRepo)
 
         val result = useCase(cart(2), PaymentMethod.CREDIT_CARD, "tok", "a@b.com")
 
         assertTrue(result is Resource.Success)
-        assertEquals(1, orderRepo.confirmCount)
+        assertEquals(1, purchaseRepo.confirmCount)
     }
 
     // ---- Fakes ----
@@ -106,13 +107,13 @@ class PurchaseTicketsUseCaseTest {
             Resource.Failure(AppError.PaymentDeclined("saldo insuficiente"))
     }
 
-    private class RecordingOrderRepository : OrderRepository {
+    private class RecordingPurchaseRepository : PurchaseRepository {
         var confirmCount = 0
-        override suspend fun confirmOrder(cart: Cart, payment: PaymentConfirmation): Resource<List<Ticket>> {
+        override suspend fun confirmPurchase(cart: Cart, payment: PaymentConfirmation): Resource<List<Purchase>> {
             confirmCount++
             return Resource.Success(emptyList())
         }
-        override fun observeTickets(): Flow<List<Ticket>> = flowOf(emptyList())
-        override suspend fun refreshTickets(): Resource<Unit> = Resource.Success(Unit)
+        override fun observeActivePurchases(): Flow<List<Purchase>> = flowOf(emptyList())
+        override fun observeFinishedPurchases(): Flow<List<Purchase>> = flowOf(emptyList())
     }
 }

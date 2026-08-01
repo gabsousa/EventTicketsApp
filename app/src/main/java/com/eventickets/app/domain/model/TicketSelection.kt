@@ -22,6 +22,7 @@ data class Cart(
     val eventId: String,
     val eventTitle: String,
     val venue: String,
+    val city: String,
     val eventDateTime: LocalDateTime,
     val selections: List<TicketSelection>,
 ) {

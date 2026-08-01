@@ -15,14 +15,21 @@ sealed interface UiText {
 
     data class Dynamic(val value: String) : UiText
 
-    class Resource(
+    /**
+     * `args` é `List`, não `vararg`/`Array`: `data class` só gera `equals`/`hashCode`
+     * estruturais de verdade para propriedades cujo tipo já tem igualdade por conteúdo —
+     * um `Array` não tem (mesmo dentro de uma `data class`), o que quebrava a comparação de
+     * estados que carregam a mesma mensagem de erro (afeta a deduplicação do [StateFlow] e a
+     * capacidade do Compose de pular recomposição).
+     */
+    data class Resource(
         @StringRes val resId: Int,
-        vararg val args: Any,
+        val args: List<Any> = emptyList(),
     ) : UiText
 
     @Composable
     fun asString(): String = when (this) {
         is Dynamic -> value
-        is Resource -> stringResource(resId, *args)
+        is Resource -> stringResource(resId, *args.toTypedArray())
     }
 }

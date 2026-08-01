@@ -1,8 +1,10 @@
 package com.eventickets.app.presentation.payment
 
+import androidx.compose.runtime.Immutable
 import com.eventickets.app.core.ui.UiText
 import com.eventickets.app.domain.model.PaymentMethod
 
+@Immutable
 data class CartLineUi(
     val ticketTypeId: String,
     val name: String,
@@ -27,6 +29,7 @@ sealed interface PaymentStatus {
     data object Cancelled : PaymentStatus
 }
 
+@Immutable
 data class PaymentUiState(
     val eventTitle: String = "",
     val lines: List<CartLineUi> = emptyList(),

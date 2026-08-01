@@ -9,9 +9,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
 
-/** Indicador de carregamento centralizado, reutilizável em qualquer tela. */
+/**
+ * Estado de carregamento de tela inteira: indicador centralizado ocupando todo o espaço
+ * disponível. Use para telas sem um [Skeleton][SkeletonBox] dedicado ainda — quando existir
+ * um específico para a tela, prefira-o (melhor percepção de velocidade).
+ */
 @Composable
-fun LoadingIndicator(modifier: Modifier = Modifier) {
+fun LoadingScreen(modifier: Modifier = Modifier) {
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         CircularProgressIndicator()
     }
@@ -19,6 +23,6 @@ fun LoadingIndicator(modifier: Modifier = Modifier) {
 
 @Preview(showBackground = true)
 @Composable
-private fun LoadingIndicatorPreview() {
-    EventTicketsTheme { LoadingIndicator() }
+private fun LoadingScreenPreview() {
+    EventTicketsTheme { LoadingScreen() }
 }

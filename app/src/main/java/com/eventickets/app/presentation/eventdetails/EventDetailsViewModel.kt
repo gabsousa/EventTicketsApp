@@ -14,6 +14,7 @@ import com.eventickets.app.domain.model.TicketType
 import com.eventickets.app.domain.usecase.GetEventDetailsUseCase
 import com.eventickets.app.domain.usecase.StartCheckoutUseCase
 import com.eventickets.app.presentation.navigation.Destinations
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -49,13 +50,16 @@ class EventDetailsViewModel(
     private var details: EventDetails? = null
     private val quantities = mutableMapOf<String, Int>()
 
+    /** Garante que apenas o `load()` mais recente termine escrevendo em [_uiState]. */
+    private var loadJob: Job? = null
+
     init {
         load()
     }
 
     fun onEvent(event: EventDetailsEvent) {
         when (event) {
-            EventDetailsEvent.Load, EventDetailsEvent.Retry -> load()
+            EventDetailsEvent.Retry -> load()
             EventDetailsEvent.BackClicked -> emit(EventDetailsEffect.NavigateBack)
             is EventDetailsEvent.IncrementTicket -> changeQuantity(event.ticketTypeId, +1)
             is EventDetailsEvent.DecrementTicket -> changeQuantity(event.ticketTypeId, -1)
@@ -64,7 +68,8 @@ class EventDetailsViewModel(
     }
 
     private fun load() {
-        viewModelScope.launch {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
             when (val result = getEventDetails(eventId)) {
                 is Resource.Success -> {
@@ -98,8 +103,9 @@ class EventDetailsViewModel(
         startCheckout(
             Cart(
                 eventId = current.event.id,
-                eventTitle = current.event.title,
+                eventTitle = current.event.name,
                 venue = current.event.venue,
+                city = current.event.city.displayName,
                 eventDateTime = current.event.dateTime,
                 selections = selections,
             ),
@@ -132,7 +138,7 @@ class EventDetailsViewModel(
         _uiState.value = EventDetailsUiState(
             isLoading = false,
             header = EventHeaderUi(
-                title = current.event.title,
+                title = current.event.name,
                 imageUrl = current.event.imageUrl,
                 dateText = EventFormatter.fullDate(current.event.dateTime),
                 venueText = "${current.event.venue} · ${current.event.city.displayName}",

@@ -24,7 +24,6 @@ import com.eventickets.app.core.designsystem.component.EmptyState
 import com.eventickets.app.core.designsystem.component.ErrorView
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
 import com.eventickets.app.core.designsystem.theme.spacing
-import com.eventickets.app.domain.model.City
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
@@ -91,7 +90,7 @@ fun CityPickerScreen(
                 items(state.cities, key = { it.id }) { city ->
                     CityRow(
                         text = city.displayName,
-                        onClick = { onEvent(CityPickerEvent.CitySelected(city)) },
+                        onClick = { onEvent(CityPickerEvent.CitySelected(city.id)) },
                     )
                     HorizontalDivider()
                 }
@@ -128,9 +127,9 @@ private fun CityPickerScreenPreview() {
         CityPickerScreen(
             state = CityPickerUiState(
                 cities = listOf(
-                    City("1", "São Paulo", "SP"),
-                    City("2", "Rio de Janeiro", "RJ"),
-                    City("3", "Belo Horizonte", "MG"),
+                    CityUi("1", "São Paulo, SP"),
+                    CityUi("2", "Rio de Janeiro, RJ"),
+                    CityUi("3", "Belo Horizonte, MG"),
                 ),
             ),
             onEvent = {},

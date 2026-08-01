@@ -27,8 +27,9 @@ import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
 import com.eventickets.app.core.designsystem.theme.spacing
 
 /**
- * Bloco de esqueleto com animação de shimmer. Base para placeholders de carregamento,
- * oferecendo percepção de velocidade melhor que um spinner puro.
+ * Bloco de esqueleto com animação de shimmer. Átomo base de todo carregamento de conteúdo
+ * no app — nunca um [androidx.compose.material3.CircularProgressIndicator] solto para
+ * representar lista/tela carregando, sempre uma composição de [SkeletonBox].
  */
 @Composable
 fun SkeletonBox(
@@ -52,37 +53,100 @@ fun SkeletonBox(
     )
 }
 
+/**
+ * Placeholder de um card (imagem opcional + linhas de texto), no mesmo formato geral de
+ * [EventCard]/[TicketCard]. É a peça reutilizável para QUALQUER lugar do app que carregue
+ * algo em formato de card — usada por [EventListSkeleton], [HomeSkeleton] e
+ * [EventDetailsSkeleton] para garantir a mesma linguagem visual em todo o app.
+ */
+@Composable
+fun SkeletonCard(
+    modifier: Modifier = Modifier,
+    showImage: Boolean = true,
+    lineCount: Int = 3,
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        if (showImage) {
+            SkeletonBox(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(120.dp),
+            )
+            Spacer(modifier = Modifier.height(MaterialTheme.spacing.sm))
+        }
+        repeat(lineCount) { index ->
+            val isLastLine = index == lineCount - 1
+            SkeletonBox(
+                modifier = Modifier
+                    .fillMaxWidth(if (isLastLine) 0.4f else 0.85f)
+                    .height(16.dp),
+            )
+            if (!isLastLine) {
+                Spacer(modifier = Modifier.height(MaterialTheme.spacing.xs))
+            }
+        }
+    }
+}
+
+/**
+ * Placeholder de um banner largo (carrossel de destaques, imagem de cabeçalho...).
+ * Peça reutilizável para qualquer bloco de imagem em destaque carregando.
+ */
+@Composable
+fun SkeletonBanner(
+    modifier: Modifier = Modifier,
+    height: Dp = 160.dp,
+) {
+    SkeletonBox(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(height),
+    )
+}
+
+/**
+ * Lista vertical de itens de esqueleto repetidos, com o item em si totalmente customizável
+ * via [itemContent] — permite representar tanto uma lista de cards ([SkeletonCard]) quanto
+ * uma lista de linhas de texto simples (ex.: nomes de cidade), sem duplicar o loop/spacing
+ * em cada tela.
+ */
+@Composable
+fun SkeletonList(
+    modifier: Modifier = Modifier,
+    itemCount: Int = 5,
+    itemSpacing: Dp = MaterialTheme.spacing.md,
+    itemContent: @Composable () -> Unit = { SkeletonCard() },
+) {
+    Column(modifier = modifier) {
+        repeat(itemCount) {
+            itemContent()
+            Spacer(modifier = Modifier.height(itemSpacing))
+        }
+    }
+}
+
 /** Placeholder pronto que imita uma lista de cards de evento durante o carregamento. */
 @Composable
 fun EventListSkeleton(
     modifier: Modifier = Modifier,
     itemCount: Int = 5,
 ) {
-    Column(modifier = modifier.padding(MaterialTheme.spacing.md)) {
-        repeat(itemCount) {
-            SkeletonBox(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(120.dp)
-                    .padding(bottom = MaterialTheme.spacing.md),
-            )
-        }
+    SkeletonList(
+        modifier = modifier.padding(MaterialTheme.spacing.md),
+        itemCount = itemCount,
+    ) {
+        SkeletonCard(lineCount = 3)
     }
 }
 
 /**
  * Placeholder pronto que imita o layout da Home (banner em destaque + grid de 2 colunas)
- * durante o carregamento. Composto a partir de [SkeletonBox] — nenhuma lógica nova, só a
- * disposição específica da tela.
+ * durante o carregamento. Composto a partir de [SkeletonBanner] e [SkeletonCard].
  */
 @Composable
 fun HomeSkeleton(modifier: Modifier = Modifier) {
     Column(modifier = modifier.padding(MaterialTheme.spacing.md)) {
-        SkeletonBox(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(160.dp),
-        )
+        SkeletonBanner()
         Spacer(modifier = Modifier.height(MaterialTheme.spacing.lg))
         repeat(HOME_SKELETON_ROWS) { row ->
             Row(
@@ -90,11 +154,7 @@ fun HomeSkeleton(modifier: Modifier = Modifier) {
                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md),
             ) {
                 repeat(HOME_SKELETON_COLUMNS) {
-                    SkeletonBox(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(200.dp),
-                    )
+                    SkeletonCard(modifier = Modifier.weight(1f), lineCount = 2)
                 }
             }
             if (row != HOME_SKELETON_ROWS - 1) {
@@ -113,31 +173,27 @@ fun CityPickerSkeleton(
     modifier: Modifier = Modifier,
     itemCount: Int = 8,
 ) {
-    Column(modifier = modifier.padding(MaterialTheme.spacing.md)) {
-        repeat(itemCount) {
-            SkeletonBox(
-                modifier = Modifier
-                    .fillMaxWidth(0.6f)
-                    .height(20.dp)
-                    .padding(bottom = MaterialTheme.spacing.lg),
-            )
-        }
+    SkeletonList(
+        modifier = modifier.padding(MaterialTheme.spacing.md),
+        itemCount = itemCount,
+    ) {
+        SkeletonBox(
+            modifier = Modifier
+                .fillMaxWidth(0.6f)
+                .height(20.dp),
+        )
     }
 }
 
 /**
- * Placeholder pronto que imita a tela de detalhes do evento: imagem + linhas de texto do
- * cabeçalho + linhas de tipos de ingresso. Composto a partir de [SkeletonBox].
+ * Placeholder pronto que imita a tela de detalhes do evento: banner + linhas de texto do
+ * cabeçalho + lista de tipos de ingresso. Composto a partir de [SkeletonBanner],
+ * [SkeletonBox] e [SkeletonList]/[SkeletonCard].
  */
 @Composable
 fun EventDetailsSkeleton(modifier: Modifier = Modifier) {
     Column(modifier = modifier.fillMaxWidth()) {
-        SkeletonBox(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(220.dp),
-            cornerRadius = 0.dp,
-        )
+        SkeletonBanner(height = 220.dp)
         Column(Modifier.padding(MaterialTheme.spacing.md)) {
             SkeletonBox(
                 modifier = Modifier
@@ -157,19 +213,46 @@ fun EventDetailsSkeleton(modifier: Modifier = Modifier) {
                     .height(56.dp),
             )
             Spacer(modifier = Modifier.height(MaterialTheme.spacing.lg))
-            repeat(EVENT_DETAILS_SKELETON_ROWS) {
-                SkeletonBox(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(72.dp)
-                        .padding(bottom = MaterialTheme.spacing.md),
-                )
+            SkeletonList(itemCount = EVENT_DETAILS_SKELETON_ROWS) {
+                SkeletonCard(showImage = false, lineCount = 2)
             }
         }
     }
 }
 
 private const val EVENT_DETAILS_SKELETON_ROWS = 3
+
+@Preview(showBackground = true)
+@Composable
+private fun SkeletonBoxPreview() {
+    EventTicketsTheme {
+        SkeletonBox(modifier = Modifier.fillMaxWidth().height(56.dp).padding(MaterialTheme.spacing.md))
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun SkeletonCardPreview() {
+    EventTicketsTheme {
+        SkeletonCard(modifier = Modifier.padding(MaterialTheme.spacing.md))
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun SkeletonBannerPreview() {
+    EventTicketsTheme {
+        SkeletonBanner(modifier = Modifier.padding(MaterialTheme.spacing.md))
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun SkeletonListPreview() {
+    EventTicketsTheme {
+        SkeletonList(modifier = Modifier.padding(MaterialTheme.spacing.md), itemCount = 3)
+    }
+}
 
 @Preview(showBackground = true)
 @Composable

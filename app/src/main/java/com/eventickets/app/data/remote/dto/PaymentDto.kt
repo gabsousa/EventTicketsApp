@@ -34,6 +34,7 @@ data class TicketDto(
     @SerialName("event_title") val eventTitle: String,
     @SerialName("event_date_time") val eventDateTime: String,
     val venue: String,
+    val city: String = "",
     @SerialName("ticket_type_name") val ticketTypeName: String,
     @SerialName("qr_code") val qrCode: String,
     @SerialName("purchased_at") val purchasedAt: String,

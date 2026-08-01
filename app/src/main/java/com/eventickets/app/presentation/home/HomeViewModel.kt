@@ -9,6 +9,7 @@ import com.eventickets.app.domain.usecase.GetEventsByCityUseCase
 import com.eventickets.app.domain.usecase.GetFeaturedEventsUseCase
 import com.eventickets.app.domain.usecase.ObserveSelectedCityUseCase
 import com.eventickets.app.presentation.model.toUi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -34,6 +35,9 @@ class HomeViewModel(
 
     private var selectedCity: City? = null
 
+    /** Garante que apenas o `load()` mais recente termine escrevendo em [_uiState] — ver [load]. */
+    private var loadJob: Job? = null
+
     init {
         observeCity()
     }
@@ -41,7 +45,7 @@ class HomeViewModel(
     /** Ponto único de entrada de intenções da UI. */
     fun onEvent(event: HomeEvent) {
         when (event) {
-            HomeEvent.Load, HomeEvent.Retry -> load()
+            HomeEvent.Retry -> load()
             HomeEvent.CityClicked -> emit(HomeEffect.OpenCityPicker)
             is HomeEvent.EventClicked -> emit(HomeEffect.OpenEventDetails(event.eventId))
         }
@@ -57,8 +61,14 @@ class HomeViewModel(
         }
     }
 
+    /**
+     * Cancela um `load()` anterior ainda em voo antes de iniciar um novo. Sem isso, trocar
+     * de cidade rapidamente (ou clicar Retry mais de uma vez) poderia deixar uma resposta
+     * antiga, que demorou mais para chegar, sobrescrever o resultado mais recente na tela.
+     */
     private fun load() {
-        viewModelScope.launch {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
 
             val cityId = selectedCity?.id

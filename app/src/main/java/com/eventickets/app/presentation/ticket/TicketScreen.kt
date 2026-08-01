@@ -2,31 +2,29 @@ package com.eventickets.app.presentation.ticket
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ConfirmationNumber
-import androidx.compose.material.icons.filled.QrCode2
-import androidx.compose.material3.Card
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.eventickets.app.core.designsystem.component.EmptyState
 import com.eventickets.app.core.designsystem.component.ErrorView
+import com.eventickets.app.core.designsystem.component.EventListSkeleton
 import com.eventickets.app.core.designsystem.component.FilterHeader
-import com.eventickets.app.core.designsystem.component.LoadingIndicator
+import com.eventickets.app.core.designsystem.component.TicketCard
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
 import com.eventickets.app.core.designsystem.theme.spacing
 import org.koin.androidx.compose.koinViewModel
@@ -49,6 +47,10 @@ fun TicketRoute(
     TicketScreen(state = state, onEvent = viewModel::onEvent)
 }
 
+/**
+ * Stateless: recebe estado + um único callback de eventos. Sem TopAppBar — reutiliza o
+ * mesmo [FilterHeader] de Home/Search, seguido do [TabRow] Ativos/Encerrados.
+ */
 @Composable
 fun TicketScreen(
     state: TicketUiState,
@@ -56,22 +58,28 @@ fun TicketScreen(
 ) {
     Scaffold(
         topBar = {
-            FilterHeader(
-                cityName = state.selectedCityName ?: "Escolher cidade",
-                onClick = { onEvent(TicketEvent.CityClicked) },
-            )
+            Column {
+                FilterHeader(
+                    cityName = state.cityLabel,
+                    onClick = { onEvent(TicketEvent.CityClicked) },
+                )
+                TicketTabRow(
+                    selectedTab = state.selectedTab,
+                    onTabSelected = { onEvent(TicketEvent.TabSelected(it)) },
+                )
+            }
         },
     ) { padding ->
         when {
-            state.isLoading -> LoadingIndicator(Modifier.padding(padding))
+            state.isLoading -> EventListSkeleton(Modifier.padding(padding))
             state.errorMessage != null -> ErrorView(
                 message = state.errorMessage.asString(),
                 modifier = Modifier.padding(padding),
                 onRetry = { onEvent(TicketEvent.Retry) },
             )
             state.isEmpty -> EmptyState(
-                title = "Você ainda não tem ingressos",
-                subtitle = "Suas compras aparecerão aqui",
+                title = state.selectedTab.emptyTitle,
+                subtitle = state.selectedTab.emptySubtitle,
                 icon = Icons.Default.ConfirmationNumber,
                 modifier = Modifier.padding(padding),
             )
@@ -79,11 +87,19 @@ fun TicketScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(MaterialTheme.spacing.md),
+                contentPadding = PaddingValues(MaterialTheme.spacing.md),
                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md),
             ) {
-                items(state.tickets, key = { it.id }) { ticket ->
-                    TicketCard(ticket)
+                items(state.visibleTickets, key = { it.id }) { ticket ->
+                    TicketCard(
+                        eventTitle = ticket.eventTitle,
+                        ticketTypeName = ticket.ticketTypeName,
+                        dateText = ticket.dateText,
+                        cityText = ticket.cityText,
+                        venueText = ticket.venueText,
+                        qrCodeContent = ticket.qrCodeContent,
+                        isEnded = state.selectedTab == TicketTab.ENDED,
+                    )
                 }
             }
         }
@@ -91,58 +107,76 @@ fun TicketScreen(
 }
 
 @Composable
-private fun TicketCard(ticket: TicketUi) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(MaterialTheme.spacing.md)) {
-            Text(ticket.eventTitle, style = MaterialTheme.typography.titleMedium)
-            Text(
-                ticket.ticketTypeName,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
+private fun TicketTabRow(
+    selectedTab: TicketTab,
+    onTabSelected: (TicketTab) -> Unit,
+) {
+    TabRow(selectedTabIndex = selectedTab.ordinal) {
+        TicketTab.entries.forEach { tab ->
+            Tab(
+                selected = tab == selectedTab,
+                onClick = { onTabSelected(tab) },
+                text = { Text(tab.label) },
             )
-            Text(ticket.dateText, style = MaterialTheme.typography.bodyMedium)
-            Text(ticket.venueText, style = MaterialTheme.typography.bodyMedium)
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = MaterialTheme.spacing.md),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                // Placeholder do QR. Em produção, renderize um bitmap a partir de qrCodeContent.
-                Icon(
-                    imageVector = Icons.Default.QrCode2,
-                    contentDescription = "QR Code do ingresso",
-                    modifier = Modifier.padding(bottom = MaterialTheme.spacing.xs),
-                )
-                Text(
-                    ticket.qrCodeContent,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
         }
     }
 }
 
+private val TicketTab.emptyTitle: String
+    get() = when (this) {
+        TicketTab.ACTIVE -> "Você ainda não tem ingressos ativos"
+        TicketTab.ENDED -> "Nenhum evento encerrado"
+    }
+
+private val TicketTab.emptySubtitle: String
+    get() = when (this) {
+        TicketTab.ACTIVE -> "Suas compras aparecerão aqui"
+        TicketTab.ENDED -> "Ingressos de eventos que já aconteceram aparecerão aqui"
+    }
+
 @Preview(showBackground = true)
 @Composable
-private fun TicketScreenPreview() {
+private fun TicketScreenActivePreview() {
     EventTicketsTheme {
         TicketScreen(
             state = TicketUiState(
-                tickets = listOf(
-                    TicketUi(
-                        id = "1",
-                        eventTitle = "Festival de Verão",
-                        dateText = "sábado, 12 de agosto de 2025 · 21:00",
-                        venueText = "Allianz Parque",
-                        ticketTypeName = "Pista",
-                        qrCodeContent = "TCKT:abc123:xyz",
-                    ),
-                ),
+                activeTickets = listOf(sampleTicket),
+                endedTickets = listOf(sampleTicket.copy(id = "2")),
             ),
             onEvent = {},
         )
     }
 }
+
+@Preview(showBackground = true)
+@Composable
+private fun TicketScreenEndedPreview() {
+    EventTicketsTheme {
+        TicketScreen(
+            state = TicketUiState(
+                selectedTab = TicketTab.ENDED,
+                activeTickets = listOf(sampleTicket),
+                endedTickets = listOf(sampleTicket.copy(id = "2")),
+            ),
+            onEvent = {},
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun TicketScreenEmptyPreview() {
+    EventTicketsTheme {
+        TicketScreen(state = TicketUiState(), onEvent = {})
+    }
+}
+
+private val sampleTicket = TicketUi(
+    id = "1",
+    eventTitle = "Festival de Verão",
+    dateText = "sábado, 12 de agosto de 2025 · 21:00",
+    venueText = "Allianz Parque",
+    cityText = "São Paulo, SP",
+    ticketTypeName = "Pista",
+    qrCodeContent = "TCKT:abc123:xyz",
+)

@@ -78,6 +78,14 @@ private fun PrimaryButtonPreview() {
 
 @Preview(showBackground = true)
 @Composable
+private fun SecondaryButtonPreview() {
+    EventTicketsTheme {
+        SecondaryButton(text = "Continuar", onClick = {})
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
 private fun SecondaryButtonLoadingPreview() {
     EventTicketsTheme {
         SecondaryButton(text = "Continuar", onClick = {}, loading = true)

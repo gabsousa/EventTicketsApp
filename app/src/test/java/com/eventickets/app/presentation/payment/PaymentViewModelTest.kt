@@ -10,10 +10,10 @@ import com.eventickets.app.domain.model.Money
 import com.eventickets.app.domain.model.PaymentConfirmation
 import com.eventickets.app.domain.model.PaymentMethod
 import com.eventickets.app.domain.model.PaymentRequest
-import com.eventickets.app.domain.model.Ticket
+import com.eventickets.app.domain.model.Purchase
 import com.eventickets.app.domain.model.TicketSelection
 import com.eventickets.app.domain.model.TicketType
-import com.eventickets.app.domain.repository.OrderRepository
+import com.eventickets.app.domain.repository.PurchaseRepository
 import com.eventickets.app.domain.usecase.ClearCheckoutUseCase
 import com.eventickets.app.domain.usecase.GetCheckoutCartUseCase
 import com.eventickets.app.domain.usecase.PurchaseTicketsUseCase
@@ -53,6 +53,7 @@ class PaymentViewModelTest {
         eventId = "e1",
         eventTitle = "Show",
         venue = "Arena",
+        city = "São Paulo",
         eventDateTime = LocalDateTime.now(),
         selections = listOf(TicketSelection(ticketType, 1)),
     )
@@ -60,7 +61,7 @@ class PaymentViewModelTest {
     private fun viewModel(gateway: PaymentGateway, checkoutRepository: CheckoutRepositoryImpl) =
         PaymentViewModel(
             getCheckoutCart = GetCheckoutCartUseCase(checkoutRepository),
-            purchaseTickets = PurchaseTicketsUseCase(gateway, RecordingOrderRepository()),
+            purchaseTickets = PurchaseTicketsUseCase(gateway, RecordingPurchaseRepository()),
             clearCheckout = ClearCheckoutUseCase(checkoutRepository),
         )
 
@@ -120,10 +121,10 @@ class PaymentViewModelTest {
         }
     }
 
-    private class RecordingOrderRepository : OrderRepository {
-        override suspend fun confirmOrder(cart: Cart, payment: PaymentConfirmation): Resource<List<Ticket>> =
+    private class RecordingPurchaseRepository : PurchaseRepository {
+        override suspend fun confirmPurchase(cart: Cart, payment: PaymentConfirmation): Resource<List<Purchase>> =
             Resource.Success(emptyList())
-        override fun observeTickets(): Flow<List<Ticket>> = flowOf(emptyList())
-        override suspend fun refreshTickets(): Resource<Unit> = Resource.Success(Unit)
+        override fun observeActivePurchases(): Flow<List<Purchase>> = flowOf(emptyList())
+        override fun observeFinishedPurchases(): Flow<List<Purchase>> = flowOf(emptyList())
     }
 }
