@@ -1,5 +1,6 @@
 package com.eventickets.app.presentation.login
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -68,6 +69,11 @@ fun LoginScreen(
     state: LoginUiState,
     onEvent: (LoginEvent) -> Unit,
 ) {
+    BackHandler(enabled = state.isLoading) {
+        // Consome o back do sistema: não deixa sair do app com um login em andamento
+        // (Login está no fundo da pilha — back aqui normalmente encerraria o app).
+    }
+
     if (state.errorMessage != null) {
         AppDialog(
             title = "Não foi possível entrar",
@@ -101,13 +107,13 @@ fun LoginScreen(
                 )
             }
             Text(
-                text = "Bem-vindo de volta",
+                text = "Bem-vindo",
                 style = MaterialTheme.typography.headlineSmall,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = MaterialTheme.spacing.space16),
             )
             Text(
-                text = "Entre para ver seu perfil e seus ingressos.",
+                text = "Entre na sua conta para acompanhar seus ingressos e eventos.",
                 style = MaterialTheme.typography.bodyLarge,
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

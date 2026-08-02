@@ -5,7 +5,7 @@ import com.eventickets.app.data.payment.CieloPaymentResultBus
 import com.eventickets.app.data.repository.CheckoutRepositoryImpl
 import com.eventickets.app.data.repository.CityRepositoryImpl
 import com.eventickets.app.data.repository.EventRepositoryImpl
-import com.eventickets.app.data.repository.LocalAuthRepositoryImpl
+import com.eventickets.app.data.repository.FirebaseAuthRepositoryImpl
 import com.eventickets.app.data.repository.PreferencesRepositoryImpl
 import com.eventickets.app.data.repository.PurchaseRepositoryImpl
 import com.eventickets.app.domain.gateway.PaymentGateway
@@ -30,9 +30,8 @@ val repositoryModule = module {
     single<PreferencesRepository> { PreferencesRepositoryImpl(get()) }
     single<CheckoutRepository> { CheckoutRepositoryImpl() }
 
-    // Autenticação — hoje local (Room + DataStore). Migrar para Firebase Authentication troca
-    // apenas esta linha por FirebaseAuthRepositoryImpl; nada mais no app muda.
-    single<AuthRepository> { LocalAuthRepositoryImpl(get(), get()) }
+    // Autenticação via Firebase Authentication + Firestore (users/{uid}).
+    single<AuthRepository> { FirebaseAuthRepositoryImpl(get(), get(), get()) }
 
     // Cielo Smart — integração via Deep Link conforme a documentação oficial.
     // Para trocar de gateway (Stripe, PagSeguro, etc.): basta substituir as duas linhas abaixo.

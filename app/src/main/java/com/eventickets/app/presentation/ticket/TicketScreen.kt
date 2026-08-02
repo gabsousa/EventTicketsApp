@@ -78,11 +78,18 @@ fun TicketScreen(
                 .fillMaxSize()
                 .padding(top = padding.calculateTopPadding()),
         ) {
-            TicketTabRow(
-                selectedTab = state.selectedTab,
-                onTabSelected = { onEvent(TicketEvent.TabSelected(it)) },
-                modifier = Modifier.padding(horizontal = MaterialTheme.spacing.space16),
-            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = MaterialTheme.spacing.space12),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                TicketTabRow(
+                    selectedTab = state.selectedTab,
+                    onTabSelected = { onEvent(TicketEvent.TabSelected(it)) },
+                    modifier = Modifier.padding(horizontal = MaterialTheme.spacing.space16),
+                )
+            }
 
             Box(modifier = Modifier.weight(1f)) {
                 Crossfade(targetState = state.contentKind to state.selectedTab, label = "ticket-content") { (kind, tab) ->

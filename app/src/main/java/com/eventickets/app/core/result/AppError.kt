@@ -30,6 +30,15 @@ sealed interface AppError {
     /** Já existe uma conta cadastrada com esse e-mail. */
     data object EmailAlreadyInUse : AppError
 
+    /** Formato de e-mail inválido. */
+    data object InvalidEmail : AppError
+
+    /** Senha mais curta que o mínimo exigido pelo provedor de autenticação. */
+    data object WeakPassword : AppError
+
+    /** Documento/registro solicitado não existe no Firestore. */
+    data object DocumentNotFound : AppError
+
     /** Pagamento recusado pela adquirente/gateway (cartão sem saldo, dados inválidos etc.). */
     data class PaymentDeclined(val reason: String?) : AppError
 

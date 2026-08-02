@@ -4,24 +4,23 @@ import com.eventickets.app.core.result.Resource
 import com.eventickets.app.domain.model.User
 
 /**
- * Porta de autenticação. Hoje implementada localmente
- * ([com.eventickets.app.data.repository.LocalAuthRepositoryImpl], Room + DataStore); a futura
- * migração para Firebase Authentication troca apenas a implementação (FirebaseAuthRepositoryImpl)
- * — nenhuma ViewModel ou caso de uso muda.
+ * Porta de autenticação. Implementada sobre Firebase Authentication + Cloud Firestore
+ * ([com.eventickets.app.data.repository.FirebaseAuthRepositoryImpl]) — trocar de provedor no
+ * futuro significa apenas substituir essa implementação; nenhuma ViewModel ou caso de uso muda.
  */
 interface AuthRepository {
 
     /** `Success(null)` significa "ninguém autenticado" — não é um erro. */
     suspend fun getCurrentUser(): Resource<User?>
 
-    /**
-     * Login local/mock (valida e-mail/senha contra o que foi cadastrado via [register]) —
-     * será substituído pelo fluxo real do provedor (ex.: Firebase Authentication).
-     */
+    /** Autentica por e-mail/senha e busca o perfil em `users/{uid}` no Firestore. */
     suspend fun login(email: String, password: String): Resource<User>
 
-    /** Cria uma nova conta local. Falha com [com.eventickets.app.core.result.AppError.EmailAlreadyInUse]
-     * se o e-mail já estiver cadastrado. */
+    /**
+     * Cria a conta no provedor de autenticação e o documento de perfil em `users/{uid}`.
+     * Falha com [com.eventickets.app.core.result.AppError.EmailAlreadyInUse] se o e-mail já
+     * estiver cadastrado.
+     */
     suspend fun register(name: String, email: String, password: String): Resource<User>
 
     suspend fun logout(): Resource<Unit>

@@ -87,21 +87,28 @@ fun HomeScreen(
             }
 
             Box(modifier = Modifier.weight(1f)) {
-                Crossfade(targetState = state.contentKind, label = "home-content") { kind ->
+                Crossfade(
+                    targetState = state.contentKind,
+                    label = "home-content"
+                )
+                { kind ->
                     when (kind) {
                         HomeContentKind.LOADING -> HomeSkeleton(
                             modifier = Modifier.padding(bottom = padding.calculateBottomPadding()),
                         )
+
                         HomeContentKind.ERROR -> ErrorView(
                             message = state.errorMessage?.asString().orEmpty(),
                             modifier = Modifier.padding(bottom = padding.calculateBottomPadding()),
                             onRetry = { onEvent(HomeEvent.Retry) },
                         )
+
                         HomeContentKind.EMPTY -> EmptyState(
                             title = "Nenhum evento por aqui",
                             subtitle = "Tente selecionar outra cidade",
                             modifier = Modifier.padding(bottom = padding.calculateBottomPadding()),
                         )
+
                         HomeContentKind.CONTENT -> HomeContent(
                             state = state,
                             onEvent = onEvent,
@@ -156,7 +163,12 @@ private fun HomeContent(
             item(span = { GridItemSpan(maxLineSpan) }) {
                 BannerCarousel(
                     banners = state.featured.map {
-                        BannerItem(id = it.id, title = it.title, imageUrl = it.imageUrl, priceText = it.priceText)
+                        BannerItem(
+                            id = it.id,
+                            title = it.title,
+                            imageUrl = it.imageUrl,
+                            priceText = it.priceText
+                        )
                     },
                     onBannerClick = { onEvent(HomeEvent.EventClicked(it)) },
                 )

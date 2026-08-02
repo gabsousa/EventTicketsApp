@@ -1,5 +1,6 @@
 package com.eventickets.app.presentation.register
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -56,6 +57,10 @@ fun RegisterScreen(
     state: RegisterUiState,
     onEvent: (RegisterEvent) -> Unit,
 ) {
+    BackHandler(enabled = state.isLoading) {
+        // Consome o back do sistema: não deixa interromper o cadastro em andamento.
+    }
+
     if (state.errorMessage != null) {
         AppDialog(
             title = "Não foi possível cadastrar",

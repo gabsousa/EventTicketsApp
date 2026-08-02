@@ -17,8 +17,10 @@ fun AppError.toUiText(): UiText = when (this) {
     AppError.Unauthorized -> UiText.Resource(R.string.error_unauthorized)
     AppError.InvalidCredentials -> UiText.Resource(R.string.error_invalid_credentials)
     AppError.EmailAlreadyInUse -> UiText.Resource(R.string.error_email_already_in_use)
-    is AppError.PaymentDeclined ->
-        reason?.let { UiText.Dynamic(it) } ?: UiText.Resource(R.string.error_payment_declined)
+    AppError.InvalidEmail -> UiText.Resource(R.string.error_invalid_email)
+    AppError.WeakPassword -> UiText.Resource(R.string.error_weak_password)
+    AppError.DocumentNotFound -> UiText.Resource(R.string.error_document_not_found)
+    is AppError.PaymentDeclined -> reason?.let { UiText.Dynamic(it) } ?: UiText.Resource(R.string.error_payment_declined)
     AppError.PaymentCancelled -> UiText.Resource(R.string.error_payment_cancelled)
     AppError.EmptyCart -> UiText.Resource(R.string.error_empty_cart)
     AppError.QuantityUnavailable -> UiText.Resource(R.string.error_quantity_unavailable)

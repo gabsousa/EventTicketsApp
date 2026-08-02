@@ -1,9 +1,11 @@
 package com.eventickets.app.presentation.navigation
 
+import android.os.SystemClock
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -39,8 +41,22 @@ import com.eventickets.app.presentation.ticket.TicketRoute
  *
  * Login não é uma aba: só é alcançado quando o Profile detecta ausência de sessão ou após um
  * logout confirmado, sempre limpando o grafo inteiro (`popUpTo(graph.id) { inclusive = true }`)
- * para que o botão voltar não retorne ao app. Um login (mock local) bem-sucedido faz o caminho
- * inverso, removendo o Login da pilha ao empurrar Home.
+ * para que o botão voltar não retorne ao app. Um login bem-sucedido faz o caminho inverso,
+ * removendo o Login da pilha ao empurrar Home.
+ *
+ * Toda navegação "para frente" usa `launchSingleTop` (quando empilha uma aba/tela já
+ * conhecida) — dois toques rápidos no mesmo botão não empilham a mesma tela duas vezes.
+ * `popBackStack()` é diferente: dois `popBackStack()` disparados em sequência muito rápida
+ * (duplo toque no botão voltar) são uma condição de corrida real da Navigation Compose — o
+ * segundo pode rodar sobre um snapshot do back stack anterior ao primeiro e remover UMA
+ * ENTRADA A MAIS (inclusive o próprio Home). Por isso só as chamadas de voltar passam por
+ * [guardedPop], que ignora um segundo pop disparado a menos de 500ms do anterior.
+ *
+ * IMPORTANTE: [guardedPop] NÃO deve envolver `navigate()` — uma troca de aba seguida de um
+ * redirecionamento automático (ex.: Profile → Login quando não há sessão) são duas navegações
+ * legítimas e distintas que podem acontecer a poucos milissegundos uma da outra; debounce-las
+ * juntas com o mesmo cronômetro do pop já causou uma regressão real (o redirecionamento para
+ * Login era descartado silenciosamente).
  */
 @Composable
 fun AppNavGraph(
@@ -48,6 +64,14 @@ fun AppNavGraph(
 ) {
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
     val showBottomBar = bottomNavItems.any { it.route == currentRoute }
+    val lastPopAtMs = remember { LongArray(1) }
+
+    fun guardedPop() {
+        val now = SystemClock.uptimeMillis()
+        if (now - lastPopAtMs[0] < POP_DEBOUNCE_MS) return
+        lastPopAtMs[0] = now
+        navController.popBackStack()
+    }
 
     Scaffold(
         bottomBar = {
@@ -77,26 +101,36 @@ fun AppNavGraph(
 
             composable(Destinations.HOME) {
                 HomeRoute(
-                    onOpenEvent = { navController.navigate(Destinations.eventDetails(it)) },
-                    onOpenCityPicker = { navController.navigate(Destinations.CITY_PICKER) },
+                    onOpenEvent = { id ->
+                        navController.navigate(Destinations.eventDetails(id)) { launchSingleTop = true }
+                    },
+                    onOpenCityPicker = {
+                        navController.navigate(Destinations.CITY_PICKER) { launchSingleTop = true }
+                    },
                 )
             }
 
             composable(Destinations.SEARCH) {
                 SearchRoute(
-                    onOpenEvent = { navController.navigate(Destinations.eventDetails(it)) },
-                    onOpenCityPicker = { navController.navigate(Destinations.CITY_PICKER) },
+                    onOpenEvent = { id ->
+                        navController.navigate(Destinations.eventDetails(id)) { launchSingleTop = true }
+                    },
+                    onOpenCityPicker = {
+                        navController.navigate(Destinations.CITY_PICKER) { launchSingleTop = true }
+                    },
                 )
             }
 
             composable(Destinations.TICKETS) {
                 TicketRoute(
-                    onOpenCityPicker = { navController.navigate(Destinations.CITY_PICKER) },
+                    onOpenCityPicker = {
+                        navController.navigate(Destinations.CITY_PICKER) { launchSingleTop = true }
+                    },
                 )
             }
 
             composable(Destinations.CITY_PICKER) {
-                CityPickerRoute(onNavigateBack = navController::popBackStack)
+                CityPickerRoute(onNavigateBack = ::guardedPop)
             }
 
             composable(
@@ -104,14 +138,16 @@ fun AppNavGraph(
                 arguments = listOf(navArgument(Destinations.EVENT_ID_ARG) { type = NavType.StringType }),
             ) {
                 EventDetailsRoute(
-                    onNavigateBack = navController::popBackStack,
-                    onOpenPayment = { navController.navigate(Destinations.PAYMENT) },
+                    onNavigateBack = ::guardedPop,
+                    onOpenPayment = {
+                        navController.navigate(Destinations.PAYMENT) { launchSingleTop = true }
+                    },
                 )
             }
 
             composable(Destinations.PAYMENT) {
                 PaymentRoute(
-                    onNavigateBack = navController::popBackStack,
+                    onNavigateBack = ::guardedPop,
                     onOpenPurchaseSuccess = {
                         navController.navigate(Destinations.PURCHASE_SUCCESS) {
                             // Remove EventDetails e Payment do back stack: depois de uma
@@ -144,9 +180,9 @@ fun AppNavGraph(
             composable(Destinations.PROFILE) {
                 ProfileRoute(
                     onNavigateToLogin = {
-                        // Sem sessão (ou logout confirmado): limpa TODO o grafo — Home, Search,
-                        // Tickets, Profile inclusive — e o Login vira a única tela na pilha.
-                        // O usuário não deve conseguir voltar para dentro do app pelo botão voltar.
+                        // Sem sessão (ou logout confirmado): limpa TODO o grafo — Home,
+                        // Search, Tickets, Profile inclusive — e o Login vira a única tela
+                        // na pilha. O usuário não deve conseguir voltar para dentro do app.
                         navController.navigate(Destinations.LOGIN) {
                             popUpTo(navController.graph.id) { inclusive = true }
                         }
@@ -161,7 +197,9 @@ fun AppNavGraph(
                             popUpTo(Destinations.LOGIN) { inclusive = true }
                         }
                     },
-                    onNavigateToRegister = { navController.navigate(Destinations.REGISTER) },
+                    onNavigateToRegister = {
+                        navController.navigate(Destinations.REGISTER) { launchSingleTop = true }
+                    },
                 )
             }
 
@@ -173,9 +211,12 @@ fun AppNavGraph(
                             popUpTo(Destinations.LOGIN) { inclusive = true }
                         }
                     },
-                    onNavigateBack = navController::popBackStack,
+                    onNavigateBack = ::guardedPop,
                 )
             }
         }
     }
 }
+
+/** Janela mínima entre dois `popBackStack()` — descarta o segundo toque de um duplo clique. */
+private const val POP_DEBOUNCE_MS = 500L

@@ -35,8 +35,15 @@ class RegisterViewModel(
             is RegisterEvent.PasswordChanged -> _uiState.value = _uiState.value.copy(password = event.password)
             RegisterEvent.RegisterClicked -> performRegister()
             RegisterEvent.ErrorDismissed -> _uiState.value = _uiState.value.copy(errorMessage = null)
-            RegisterEvent.BackClicked -> emit(RegisterEffect.NavigateBack)
+            RegisterEvent.BackClicked -> onBackClicked()
         }
+    }
+
+    private fun onBackClicked() {
+        // Enquanto o cadastro está em andamento, nem o botão voltar do topo nem o do sistema
+        // (ver BackHandler em RegisterScreen) devem interromper a chamada em voo.
+        if (_uiState.value.isLoading) return
+        emit(RegisterEffect.NavigateBack)
     }
 
     private fun performRegister() {

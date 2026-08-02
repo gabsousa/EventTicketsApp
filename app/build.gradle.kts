@@ -5,6 +5,8 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.serialization")
     id("com.google.devtools.ksp")
+    id("com.google.gms.google-services")
+    id("com.google.firebase.crashlytics")
 }
 
 // Credenciais Cielo Smart lidas de local.properties (nunca versionado — veja .gitignore).
@@ -121,6 +123,15 @@ dependencies {
 
     // ---------- Imagens: Coil ----------
     implementation("io.coil-kt:coil-compose:2.6.0")
+
+    // ---------- Firebase ----------
+    implementation(platform("com.google.firebase:firebase-bom:33.5.1"))
+    implementation("com.google.firebase:firebase-auth-ktx")
+    implementation("com.google.firebase:firebase-firestore-ktx")
+    implementation("com.google.firebase:firebase-analytics-ktx")
+    implementation("com.google.firebase:firebase-crashlytics-ktx")
+    // Ponte suspend/await para Task<T> do Firebase (signInWithEmailAndPassword, .get(), etc.).
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.8.1")
 
     // ---------- Cache local: Room ----------
     implementation("androidx.room:room-runtime:2.6.1")

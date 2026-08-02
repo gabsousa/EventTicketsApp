@@ -16,8 +16,4 @@ interface UserPreferencesDataSource {
     /** `true` = A-Z, `false` = Z-A. */
     val searchSortAscending: Flow<Boolean>
     suspend fun setSearchSortAscending(ascending: Boolean)
-
-    /** Id do usuário autenticado no momento, ou `null` se não houver sessão ativa. */
-    val currentUserId: Flow<String?>
-    suspend fun setCurrentUserId(id: String?)
 }

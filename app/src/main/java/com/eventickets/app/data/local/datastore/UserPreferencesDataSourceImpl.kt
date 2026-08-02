@@ -37,19 +37,10 @@ class UserPreferencesDataSourceImpl(
         dataStore.edit { it[SEARCH_SORT_ASCENDING] = ascending }
     }
 
-    override val currentUserId: Flow<String?> = dataStore.data.map { it[CURRENT_USER_ID] }
-
-    override suspend fun setCurrentUserId(id: String?) {
-        dataStore.edit { prefs ->
-            if (id == null) prefs.remove(CURRENT_USER_ID) else prefs[CURRENT_USER_ID] = id
-        }
-    }
-
     private companion object {
         val SELECTED_CITY_ID = stringPreferencesKey("selected_city_id")
         val SELECTED_CITY_NAME = stringPreferencesKey("selected_city_name")
         val SELECTED_CITY_STATE = stringPreferencesKey("selected_city_state")
         val SEARCH_SORT_ASCENDING = booleanPreferencesKey("search_sort_ascending")
-        val CURRENT_USER_ID = stringPreferencesKey("current_user_id")
     }
 }

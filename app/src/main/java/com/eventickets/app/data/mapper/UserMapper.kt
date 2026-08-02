@@ -1,12 +1,12 @@
 package com.eventickets.app.data.mapper
 
-import com.eventickets.app.data.local.entity.UserEntity
+import com.eventickets.app.data.remote.firebase.dto.UserDto
 import com.eventickets.app.domain.model.User
 
-fun UserEntity.toDomain(): User = User(
-    id = id,
+fun UserDto.toDomain(): User = User(
+    id = uid,
     name = name,
     email = email,
-    photoUrl = photoUrl,
-    createdAt = createdAtEpoch?.toLocalDateTime(),
+    photoUrl = null,
+    createdAt = createdAt?.toDate()?.time?.toLocalDateTime(),
 )
