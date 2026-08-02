@@ -1,0 +1,159 @@
+package com.eventickets.app.presentation.profile
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.eventickets.app.core.designsystem.component.AppDialog
+import com.eventickets.app.core.designsystem.component.ErrorView
+import com.eventickets.app.core.designsystem.component.LogoutButton
+import com.eventickets.app.core.designsystem.component.ProfileHeader
+import com.eventickets.app.core.designsystem.component.ProfileInfoCard
+import com.eventickets.app.core.designsystem.component.ProfileSkeleton
+import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
+import com.eventickets.app.core.designsystem.theme.spacing
+import com.eventickets.app.core.ui.UiText
+import org.koin.androidx.compose.koinViewModel
+
+@Composable
+fun ProfileRoute(
+    onNavigateToLogin: () -> Unit,
+    viewModel: ProfileViewModel = koinViewModel(),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(Unit) {
+        viewModel.effects.collect { effect ->
+            when (effect) {
+                ProfileEffect.NavigateToLogin -> onNavigateToLogin()
+            }
+        }
+    }
+
+    ProfileScreen(state = state, onEvent = viewModel::onEvent)
+}
+
+/**
+ * Stateless: recebe estado + um único callback de eventos. Sem TopAppBar, seguindo o mesmo
+ * estilo minimalista de [com.eventickets.app.presentation.purchasesuccess.PurchaseSuccessScreen].
+ */
+@Composable
+fun ProfileScreen(
+    state: ProfileUiState,
+    onEvent: (ProfileEvent) -> Unit,
+) {
+    Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
+        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+            when {
+                state.isLoading -> ProfileSkeleton()
+                state.errorMessage != null -> ErrorView(
+                    message = state.errorMessage.asString(),
+                    onRetry = { onEvent(ProfileEvent.Retry) },
+                )
+                else -> Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(MaterialTheme.spacing.space24),
+                    verticalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column {
+                        ProfileHeader(
+                            name = state.name,
+                            email = state.email,
+                            photoUrl = state.photoUrl,
+                            modifier = Modifier.padding(top = MaterialTheme.spacing.space16),
+                        )
+                        ProfileInfoCard(
+                            name = state.name,
+                            email = state.email,
+                            createdAtText = state.createdAtText,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = MaterialTheme.spacing.space32),
+                        )
+                    }
+
+                    LogoutButton(
+                        onClick = { onEvent(ProfileEvent.LogoutClicked) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+
+            if (state.showLogoutDialog) {
+                AppDialog(
+                    title = "Encerrar sessão",
+                    message = "Deseja realmente sair da sua conta?",
+                    confirmText = "Sair",
+                    dismissText = "Cancelar",
+                    onConfirm = { onEvent(ProfileEvent.LogoutConfirmed) },
+                    onDismiss = { onEvent(ProfileEvent.LogoutDismissed) },
+                )
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ProfileScreenContentPreview() {
+    EventTicketsTheme {
+        ProfileScreen(
+            state = ProfileUiState(
+                isLoading = false,
+                name = "Ana Beatriz Silva",
+                email = "ana.silva@email.com",
+                createdAtText = "10 de março de 2024",
+            ),
+            onEvent = {},
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ProfileScreenLoadingPreview() {
+    EventTicketsTheme {
+        ProfileScreen(state = ProfileUiState(isLoading = true), onEvent = {})
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ProfileScreenErrorPreview() {
+    EventTicketsTheme {
+        ProfileScreen(
+            state = ProfileUiState(
+                isLoading = false,
+                errorMessage = UiText.Dynamic("Não foi possível carregar seu perfil."),
+            ),
+            onEvent = {},
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ProfileScreenLogoutDialogPreview() {
+    EventTicketsTheme {
+        ProfileScreen(
+            state = ProfileUiState(
+                isLoading = false,
+                name = "Ana Beatriz Silva",
+                email = "ana.silva@email.com",
+                showLogoutDialog = true,
+            ),
+            onEvent = {},
+        )
+    }
+}

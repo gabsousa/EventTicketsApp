@@ -1,0 +1,63 @@
+package com.eventickets.app.presentation.register
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.eventickets.app.core.result.Resource
+import com.eventickets.app.core.ui.toUiText
+import com.eventickets.app.domain.usecase.RegisterUseCase
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
+
+/**
+ * Cadastro local/mock (sem backend hoje) — cria a conta via [RegisterUseCase] e já efetua o
+ * login (mesmo comportamento esperado de um cadastro real). Ver
+ * [com.eventickets.app.domain.repository.AuthRepository] para o contrato que a futura
+ * integração com Firebase Authentication deverá cumprir.
+ */
+class RegisterViewModel(
+    private val register: RegisterUseCase,
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(RegisterUiState())
+    val uiState: StateFlow<RegisterUiState> = _uiState.asStateFlow()
+
+    private val _effects = Channel<RegisterEffect>(Channel.BUFFERED)
+    val effects = _effects.receiveAsFlow()
+
+    fun onEvent(event: RegisterEvent) {
+        when (event) {
+            is RegisterEvent.NameChanged -> _uiState.value = _uiState.value.copy(name = event.name)
+            is RegisterEvent.EmailChanged -> _uiState.value = _uiState.value.copy(email = event.email)
+            is RegisterEvent.PasswordChanged -> _uiState.value = _uiState.value.copy(password = event.password)
+            RegisterEvent.RegisterClicked -> performRegister()
+            RegisterEvent.ErrorDismissed -> _uiState.value = _uiState.value.copy(errorMessage = null)
+            RegisterEvent.BackClicked -> emit(RegisterEffect.NavigateBack)
+        }
+    }
+
+    private fun performRegister() {
+        val current = _uiState.value
+        if (!current.canSubmit) return
+        viewModelScope.launch {
+            _uiState.value = current.copy(isLoading = true, errorMessage = null)
+            when (val result = register(current.name.trim(), current.email.trim(), current.password)) {
+                is Resource.Success -> {
+                    _uiState.value = _uiState.value.copy(isLoading = false)
+                    emit(RegisterEffect.NavigateToHome)
+                }
+                is Resource.Failure -> _uiState.value = _uiState.value.copy(
+                    isLoading = false,
+                    errorMessage = result.error.toUiText(),
+                )
+            }
+        }
+    }
+
+    private fun emit(effect: RegisterEffect) {
+        viewModelScope.launch { _effects.send(effect) }
+    }
+}

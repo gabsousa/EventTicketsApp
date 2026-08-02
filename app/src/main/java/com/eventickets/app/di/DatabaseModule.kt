@@ -29,6 +29,7 @@ val databaseModule = module {
 
     single { get<AppDatabase>().eventDao() }
     single { get<AppDatabase>().purchaseDao() }
+    single { get<AppDatabase>().userDao() }
 
     single { androidContext().dataStore }
     single<UserPreferencesDataSource> { UserPreferencesDataSourceImpl(get()) }

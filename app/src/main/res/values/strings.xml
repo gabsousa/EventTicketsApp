@@ -10,6 +10,8 @@
     <string name="error_payment_cancelled">Pagamento cancelado.</string>
     <string name="error_empty_cart">Selecione ao menos um ingresso.</string>
     <string name="error_quantity_unavailable">Quantidade indisponível para um dos ingressos.</string>
+    <string name="error_invalid_credentials">E-mail ou senha incorretos.</string>
+    <string name="error_email_already_in_use">Já existe uma conta com esse e-mail.</string>
 
     <!-- Erros de dados locais (assets/events.json + Room) — nunca reaproveitar error_network -->
     <string name="error_local_file_not_found">Não foi possível encontrar os dados dos eventos no aplicativo.</string>

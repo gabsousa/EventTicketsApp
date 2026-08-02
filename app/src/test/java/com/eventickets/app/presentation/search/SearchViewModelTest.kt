@@ -98,7 +98,7 @@ class SearchViewModelTest {
 
         override suspend fun getFeaturedEvents(cityId: String?): Resource<List<Event>> =
             Resource.Success(emptyList())
-        override suspend fun getEventsByCity(cityId: String): Resource<List<Event>> =
+        override suspend fun getEventsByCity(cityId: String?): Resource<List<Event>> =
             Resource.Success(emptyList())
         override suspend fun getEventDetails(eventId: String): Resource<EventDetails> =
             Resource.Failure(AppError.NotFound)

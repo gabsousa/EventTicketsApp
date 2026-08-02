@@ -17,8 +17,11 @@ import com.eventickets.app.core.designsystem.component.AppBottomNavigation
 import com.eventickets.app.presentation.citypicker.CityPickerRoute
 import com.eventickets.app.presentation.eventdetails.EventDetailsRoute
 import com.eventickets.app.presentation.home.HomeRoute
+import com.eventickets.app.presentation.login.LoginRoute
 import com.eventickets.app.presentation.payment.PaymentRoute
+import com.eventickets.app.presentation.profile.ProfileRoute
 import com.eventickets.app.presentation.purchasesuccess.PurchaseSuccessRoute
+import com.eventickets.app.presentation.register.RegisterRoute
 import com.eventickets.app.presentation.search.SearchRoute
 import com.eventickets.app.presentation.ticket.TicketRoute
 
@@ -28,9 +31,16 @@ import com.eventickets.app.presentation.ticket.TicketRoute
  * desacoplada da biblioteca de navegação e facilmente testável/previewável.
  *
  * A Bottom Navigation também vive aqui: fica visível somente quando a rota atual é uma
- * das três abas ([bottomNavItems]) e é omitida nas telas secundárias (CityPicker,
- * EventDetails, Payment, PurchaseSuccess). Trocar de aba usa popUpTo/launchSingleTop/
- * restoreState para que Home, Search e Tickets preservem seu estado ao alternar entre si.
+ * das quatro abas ([bottomNavItems]: Home, Search, Tickets, Profile) e é omitida nas telas
+ * secundárias (CityPicker, EventDetails, Payment, PurchaseSuccess, Login). Trocar de aba usa
+ * popUpTo(startDestination, inclusive=false) + launchSingleTop para sempre voltar a uma
+ * pilha [Home, aba] limpa — sem saveState/restoreState, que dependem de sub-grafos por aba
+ * (não é o caso aqui: todas as rotas, incluindo as secundárias, vivem no mesmo grafo flat).
+ *
+ * Login não é uma aba: só é alcançado quando o Profile detecta ausência de sessão ou após um
+ * logout confirmado, sempre limpando o grafo inteiro (`popUpTo(graph.id) { inclusive = true }`)
+ * para que o botão voltar não retorne ao app. Um login (mock local) bem-sucedido faz o caminho
+ * inverso, removendo o Login da pilha ao empurrar Home.
  */
 @Composable
 fun AppNavGraph(
@@ -46,12 +56,13 @@ fun AppNavGraph(
                     items = bottomNavItems,
                     currentRoute = currentRoute,
                     onItemClick = { item ->
-                        navController.navigate(item.route) {
-                            popUpTo(navController.graph.findStartDestination().id) {
-                                saveState = true
+                        if (item.route != currentRoute) {
+                            navController.navigate(item.route) {
+                                popUpTo(navController.graph.findStartDestination().id) {
+                                    inclusive = false
+                                }
+                                launchSingleTop = true
                             }
-                            launchSingleTop = true
-                            restoreState = true
                         }
                     },
                 )
@@ -108,6 +119,14 @@ fun AppNavGraph(
                             popUpTo(Destinations.HOME)
                         }
                     },
+                    onNavigateToLogin = {
+                        // Sem sessão: nunca permitir iniciar uma compra sem estar autenticado.
+                        // Limpa TODO o grafo, igual ao Profile — o botão voltar não deve
+                        // retornar ao fluxo de checkout.
+                        navController.navigate(Destinations.LOGIN) {
+                            popUpTo(navController.graph.id) { inclusive = true }
+                        }
+                    },
                 )
             }
 
@@ -116,8 +135,45 @@ fun AppNavGraph(
                     onOpenTickets = {
                         navController.navigate(Destinations.TICKETS) {
                             popUpTo(Destinations.HOME)
+                            launchSingleTop = true
                         }
                     },
+                )
+            }
+
+            composable(Destinations.PROFILE) {
+                ProfileRoute(
+                    onNavigateToLogin = {
+                        // Sem sessão (ou logout confirmado): limpa TODO o grafo — Home, Search,
+                        // Tickets, Profile inclusive — e o Login vira a única tela na pilha.
+                        // O usuário não deve conseguir voltar para dentro do app pelo botão voltar.
+                        navController.navigate(Destinations.LOGIN) {
+                            popUpTo(navController.graph.id) { inclusive = true }
+                        }
+                    },
+                )
+            }
+
+            composable(Destinations.LOGIN) {
+                LoginRoute(
+                    onNavigateToHome = {
+                        navController.navigate(Destinations.HOME) {
+                            popUpTo(Destinations.LOGIN) { inclusive = true }
+                        }
+                    },
+                    onNavigateToRegister = { navController.navigate(Destinations.REGISTER) },
+                )
+            }
+
+            composable(Destinations.REGISTER) {
+                RegisterRoute(
+                    onNavigateToHome = {
+                        // Limpa Login + Register da pilha (cadastro concluído = sessão iniciada).
+                        navController.navigate(Destinations.HOME) {
+                            popUpTo(Destinations.LOGIN) { inclusive = true }
+                        }
+                    },
+                    onNavigateBack = navController::popBackStack,
                 )
             }
         }

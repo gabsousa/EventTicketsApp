@@ -1,6 +1,7 @@
 package com.eventickets.app.core.designsystem.component
 
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -25,13 +26,14 @@ fun AppDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         modifier = modifier,
-        title = { Text(title) },
-        text = { Text(message) },
+        shape = MaterialTheme.shapes.large,
+        title = { Text(title, style = MaterialTheme.typography.titleLarge) },
+        text = { Text(message, style = MaterialTheme.typography.bodyMedium) },
         confirmButton = {
-            TextButton(onClick = onConfirm) { Text(confirmText) }
+            TextButton(onClick = onConfirm) { Text(confirmText, style = MaterialTheme.typography.labelLarge) }
         },
         dismissButton = dismissText?.let {
-            { TextButton(onClick = onDismiss) { Text(it) } }
+            { TextButton(onClick = onDismiss) { Text(it, style = MaterialTheme.typography.labelLarge) } }
         },
     )
 }

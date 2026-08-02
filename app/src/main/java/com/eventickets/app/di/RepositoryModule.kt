@@ -1,12 +1,15 @@
 package com.eventickets.app.di
 
-import com.eventickets.app.data.payment.RemotePaymentGateway
+import com.eventickets.app.data.payment.CieloPaymentGateway
+import com.eventickets.app.data.payment.CieloPaymentResultBus
 import com.eventickets.app.data.repository.CheckoutRepositoryImpl
 import com.eventickets.app.data.repository.CityRepositoryImpl
 import com.eventickets.app.data.repository.EventRepositoryImpl
+import com.eventickets.app.data.repository.LocalAuthRepositoryImpl
 import com.eventickets.app.data.repository.PreferencesRepositoryImpl
 import com.eventickets.app.data.repository.PurchaseRepositoryImpl
 import com.eventickets.app.domain.gateway.PaymentGateway
+import com.eventickets.app.domain.repository.AuthRepository
 import com.eventickets.app.domain.repository.CheckoutRepository
 import com.eventickets.app.domain.repository.CityRepository
 import com.eventickets.app.domain.repository.EventRepository
@@ -27,8 +30,13 @@ val repositoryModule = module {
     single<PreferencesRepository> { PreferencesRepositoryImpl(get()) }
     single<CheckoutRepository> { CheckoutRepositoryImpl() }
 
-    // PaymentGateway continua apontando para o backend fictício (fora do escopo desta
-    // mudança — ver docs/ARCHITECTURE.md, seção Cielo Smart). Ainda assim já está atrás da
-    // mesma porta que a integração real vai usar; trocar é mudar só esta linha.
-    single<PaymentGateway> { RemotePaymentGateway(get()) }
+    // Autenticação — hoje local (Room + DataStore). Migrar para Firebase Authentication troca
+    // apenas esta linha por FirebaseAuthRepositoryImpl; nada mais no app muda.
+    single<AuthRepository> { LocalAuthRepositoryImpl(get(), get()) }
+
+    // Cielo Smart — integração via Deep Link conforme a documentação oficial.
+    // Para trocar de gateway (Stripe, PagSeguro, etc.): basta substituir as duas linhas abaixo.
+    // Nada nas camadas de domínio, use cases ou apresentação precisa mudar (Open/Closed).
+    single { CieloPaymentResultBus() }
+    single<PaymentGateway> { CieloPaymentGateway(get(), get()) }
 }

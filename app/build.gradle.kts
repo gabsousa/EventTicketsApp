@@ -1,8 +1,18 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.serialization")
     id("com.google.devtools.ksp")
+}
+
+// Credenciais Cielo Smart lidas de local.properties (nunca versionado — veja .gitignore).
+// O Emulador Cielo valida que accessToken/clientID sejam strings não vazias antes de
+// processar o pedido; sem isso ele responde code=2 "Parâmetros inválidos: Json inválido".
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
 }
 
 android {
@@ -20,6 +30,20 @@ android {
         // A URL base fica no BuildConfig para nunca vazar regra de infraestrutura
         // para dentro das camadas de domínio/apresentação.
         buildConfigField("String", "BASE_URL", "\"https://api.eventickets.dev/\"")
+        // Cielo Smart — credenciais obrigatórias (Client-ID e Access Token) obtidas no
+        // Portal de Desenvolvedores da Cielo (docs.cielo.com.br/cielo-smart/docs/autenticacao-e-credenciais).
+        // Defina CIELO_ACCESS_TOKEN e CIELO_CLIENT_ID em local.properties (nunca no gradle
+        // versionado). Vazio faz o Emulador Cielo rejeitar o pedido como JSON inválido.
+        buildConfigField(
+            "String",
+            "CIELO_ACCESS_TOKEN",
+            "\"${localProperties.getProperty("CIELO_ACCESS_TOKEN", "")}\"",
+        )
+        buildConfigField(
+            "String",
+            "CIELO_CLIENT_ID",
+            "\"${localProperties.getProperty("CIELO_CLIENT_ID", "")}\"",
+        )
     }
 
     buildTypes {

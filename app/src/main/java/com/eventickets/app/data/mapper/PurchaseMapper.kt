@@ -6,6 +6,7 @@ import com.eventickets.app.domain.model.Purchase
 
 fun Purchase.toEntity(): PurchaseEntity = PurchaseEntity(
     purchaseId = purchaseId,
+    userId = userId,
     eventId = eventId,
     eventName = eventName,
     city = city,
@@ -21,6 +22,7 @@ fun Purchase.toEntity(): PurchaseEntity = PurchaseEntity(
 
 fun PurchaseEntity.toDomain(): Purchase = Purchase(
     purchaseId = purchaseId,
+    userId = userId,
     eventId = eventId,
     eventName = eventName,
     city = city,

@@ -73,8 +73,7 @@ class HomeViewModel(
 
             val cityId = selectedCity?.id
             val featuredResult = getFeaturedEvents(cityId)
-            val eventsResult = cityId?.let { getEventsByCity(it) }
-                ?: Resource.Success(emptyList())
+            val eventsResult = getEventsByCity(cityId)
 
             when {
                 featuredResult is Resource.Failure ->

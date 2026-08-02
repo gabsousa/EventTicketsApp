@@ -39,9 +39,14 @@ class EventRepositoryImpl(
         return events.orFailureFrom(syncFailure)
     }
 
-    override suspend fun getEventsByCity(cityId: String): Resource<List<Event>> {
+    override suspend fun getEventsByCity(cityId: String?): Resource<List<Event>> {
         val syncFailure = synchronizer.ensureSynced()
-        val events = eventDao.getEventsByCity(cityId).first().map(EventEntity::toDomain)
+        val entities = if (cityId != null) {
+            eventDao.getEventsByCity(cityId).first()
+        } else {
+            eventDao.getEvents().first()
+        }
+        val events = entities.map(EventEntity::toDomain)
         return events.orFailureFrom(syncFailure)
     }
 

@@ -54,6 +54,7 @@ class PurchaseTicketsUseCaseTest {
             method = PaymentMethod.PIX,
             cardToken = null,
             buyerEmail = "a@b.com",
+            userId = "u1",
         )
 
         assertEquals(Resource.Failure(AppError.EmptyCart), result)
@@ -68,6 +69,7 @@ class PurchaseTicketsUseCaseTest {
             method = PaymentMethod.PIX,
             cardToken = null,
             buyerEmail = "a@b.com",
+            userId = "u1",
         )
 
         assertEquals(Resource.Failure(AppError.QuantityUnavailable), result)
@@ -78,7 +80,7 @@ class PurchaseTicketsUseCaseTest {
         val purchaseRepo = RecordingPurchaseRepository()
         val useCase = PurchaseTicketsUseCase(DecliningGateway, purchaseRepo)
 
-        val result = useCase(cart(2), PaymentMethod.CREDIT_CARD, "tok", "a@b.com")
+        val result = useCase(cart(2), PaymentMethod.CREDIT_CARD, "tok", "a@b.com", "u1")
 
         assertTrue(result is Resource.Failure)
         assertEquals(0, purchaseRepo.confirmCount)
@@ -89,7 +91,7 @@ class PurchaseTicketsUseCaseTest {
         val purchaseRepo = RecordingPurchaseRepository()
         val useCase = PurchaseTicketsUseCase(ApprovingGateway, purchaseRepo)
 
-        val result = useCase(cart(2), PaymentMethod.CREDIT_CARD, "tok", "a@b.com")
+        val result = useCase(cart(2), PaymentMethod.CREDIT_CARD, "tok", "a@b.com", "u1")
 
         assertTrue(result is Resource.Success)
         assertEquals(1, purchaseRepo.confirmCount)
@@ -109,7 +111,11 @@ class PurchaseTicketsUseCaseTest {
 
     private class RecordingPurchaseRepository : PurchaseRepository {
         var confirmCount = 0
-        override suspend fun confirmPurchase(cart: Cart, payment: PaymentConfirmation): Resource<List<Purchase>> {
+        override suspend fun confirmPurchase(
+            cart: Cart,
+            payment: PaymentConfirmation,
+            userId: String,
+        ): Resource<List<Purchase>> {
             confirmCount++
             return Resource.Success(emptyList())
         }

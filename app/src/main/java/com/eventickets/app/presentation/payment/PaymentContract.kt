@@ -29,35 +29,49 @@ sealed interface PaymentStatus {
     data object Cancelled : PaymentStatus
 }
 
+/**
+ * Dados do comprador (usuário autenticado), obtidos via [com.eventickets.app.domain.usecase.GetCurrentUserUseCase]
+ * — nunca digitados pelo usuário. `Loaded` carrega o `userId`, necessário para vincular a
+ * compra ao usuário ([com.eventickets.app.domain.model.Purchase.userId]) mas não exibido na UI.
+ */
+sealed interface BuyerStatus {
+    data object Loading : BuyerStatus
+    data class Loaded(
+        val userId: String,
+        val name: String,
+        val email: String,
+        val photoUrl: String?,
+    ) : BuyerStatus
+    data class Error(val message: UiText) : BuyerStatus
+}
+
 @Immutable
 data class PaymentUiState(
     val eventTitle: String = "",
     val lines: List<CartLineUi> = emptyList(),
     val totalText: String = "",
-    val buyerEmail: String = "",
+    val buyer: BuyerStatus = BuyerStatus.Loading,
     val selectedMethod: PaymentMethod = PaymentMethod.CREDIT_CARD,
     val status: PaymentStatus = PaymentStatus.Idle,
 ) {
-    private val isEmailValid: Boolean
-        get() = buyerEmail.contains("@") && buyerEmail.contains(".")
-
     val isProcessing: Boolean
         get() = status is PaymentStatus.Loading
 
-    /** Botão só habilita fora de processamento — nunca permite iniciar um segundo pagamento. */
+    /** Botão só habilita fora de processamento e com o comprador já carregado. */
     val canPay: Boolean
-        get() = lines.isNotEmpty() && isEmailValid && !isProcessing
+        get() = lines.isNotEmpty() && buyer is BuyerStatus.Loaded && !isProcessing
 }
 
 sealed interface PaymentEvent {
-    data class EmailChanged(val email: String) : PaymentEvent
     data class MethodSelected(val method: PaymentMethod) : PaymentEvent
     data object PayClicked : PaymentEvent
     data object BackClicked : PaymentEvent
     data object ErrorDismissed : PaymentEvent
+    data object RetryLoadBuyer : PaymentEvent
 }
 
 sealed interface PaymentEffect {
     data object OpenPurchaseSuccess : PaymentEffect
     data object NavigateBack : PaymentEffect
+    data object NavigateToLogin : PaymentEffect
 }

@@ -17,6 +17,7 @@ import java.time.LocalDateTime
  */
 data class Purchase(
     val purchaseId: String,
+    val userId: String,
     val eventId: String,
     val eventName: String,
     val city: String,

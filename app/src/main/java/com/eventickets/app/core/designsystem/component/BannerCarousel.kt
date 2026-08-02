@@ -11,10 +11,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,6 +30,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
+import com.eventickets.app.core.designsystem.theme.PillShape
+import com.eventickets.app.core.designsystem.theme.ScrimEnd
+import com.eventickets.app.core.designsystem.theme.ScrimStart
 import com.eventickets.app.core.designsystem.theme.spacing
 
 /** Item exibido no carrossel: dados já formatados, sem dependência do domínio. */
@@ -42,6 +46,7 @@ data class BannerItem(
 /**
  * Carrossel de banners para eventos em destaque. Stateless: recebe a lista de itens e um
  * callback de clique — não decide para onde navegar, apenas notifica qual banner foi tocado.
+ * Cada slide é um [FeaturedBanner]; os indicadores usam uma pílula para a página atual.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -60,14 +65,14 @@ fun BannerCarousel(
             modifier = Modifier.fillMaxWidth(),
         ) { page ->
             val banner = banners[page]
-            BannerSlide(banner = banner, onClick = { onBannerClick(banner.id) })
+            FeaturedBanner(banner = banner, onClick = { onBannerClick(banner.id) })
         }
 
         if (banners.size > 1) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = MaterialTheme.spacing.sm),
+                    .padding(top = MaterialTheme.spacing.space12),
                 horizontalArrangement = Arrangement.Center,
             ) {
                 repeat(banners.size) { index ->
@@ -75,8 +80,9 @@ fun BannerCarousel(
                     Box(
                         modifier = Modifier
                             .padding(horizontal = 3.dp)
-                            .size(if (selected) 8.dp else 6.dp)
-                            .clip(CircleShape)
+                            .height(6.dp)
+                            .width(if (selected) 20.dp else 6.dp)
+                            .clip(PillShape)
                             .background(
                                 if (selected) {
                                     MaterialTheme.colorScheme.primary
@@ -91,13 +97,24 @@ fun BannerCarousel(
     }
 }
 
+/**
+ * Banner em destaque, usado sozinho (Home futura seção "destaque único") ou como slide do
+ * [BannerCarousel]: imagem cheia + gradiente escuro na base para garantir contraste do texto,
+ * nome do evento e preço sobrepostos.
+ */
 @Composable
-private fun BannerSlide(banner: BannerItem, onClick: () -> Unit) {
+fun FeaturedBanner(
+    banner: BannerItem,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Card(
         onClick = onClick,
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .height(160.dp),
+            .height(180.dp),
+        shape = MaterialTheme.shapes.large,
+        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             AsyncImage(
@@ -109,16 +126,12 @@ private fun BannerSlide(banner: BannerItem, onClick: () -> Unit) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.65f)),
-                        ),
-                    ),
+                    .background(Brush.verticalGradient(colors = listOf(ScrimStart, ScrimEnd))),
             )
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .padding(MaterialTheme.spacing.md),
+                    .padding(MaterialTheme.spacing.space16),
             ) {
                 Text(
                     text = banner.title,
@@ -131,6 +144,7 @@ private fun BannerSlide(banner: BannerItem, onClick: () -> Unit) {
                     text = banner.priceText,
                     style = MaterialTheme.typography.labelLarge,
                     color = Color.White,
+                    modifier = Modifier.padding(top = MaterialTheme.spacing.space4),
                 )
             }
         }
@@ -148,6 +162,18 @@ private fun BannerCarouselPreview() {
                 BannerItem("2", "Show da Banda X", "", "a partir de R$ 90,00"),
             ),
             onBannerClick = {},
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun FeaturedBannerPreview() {
+    EventTicketsTheme {
+        FeaturedBanner(
+            banner = BannerItem("1", "Festival de Verão", "", "a partir de R$ 120,00"),
+            onClick = {},
+            modifier = Modifier.padding(MaterialTheme.spacing.space16),
         )
     }
 }

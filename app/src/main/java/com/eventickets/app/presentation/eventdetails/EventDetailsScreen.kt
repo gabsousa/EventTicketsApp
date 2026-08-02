@@ -13,9 +13,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -26,16 +34,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
-import com.eventickets.app.core.designsystem.component.AppTopBar
 import com.eventickets.app.core.designsystem.component.ErrorView
 import com.eventickets.app.core.designsystem.component.EventDetailsSkeleton
+import com.eventickets.app.core.designsystem.component.PriceTag
 import com.eventickets.app.core.designsystem.component.PrimaryButton
 import com.eventickets.app.core.designsystem.component.QuantitySelector
 import com.eventickets.app.core.designsystem.component.SectionTitle
+import com.eventickets.app.core.designsystem.theme.CardImageTopShape
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
 import com.eventickets.app.core.designsystem.theme.spacing
 import com.eventickets.app.core.ui.UiText
@@ -61,18 +71,18 @@ fun EventDetailsRoute(
     EventDetailsScreen(state = state, onEvent = viewModel::onEvent)
 }
 
+/**
+ * Sem TopAppBar: o botão de voltar "flutua" sobre a imagem de destaque (ver
+ * [FloatingBackButton]), e o cartão branco com os detalhes é desenhado logo abaixo dela, com
+ * cantos superiores arredondados "cortando" a imagem — o efeito de sobreposição vem do
+ * contraste de forma/cor, sem precisar de nenhum truque de offset/clipping.
+ */
 @Composable
 fun EventDetailsScreen(
     state: EventDetailsUiState,
     onEvent: (EventDetailsEvent) -> Unit,
 ) {
     Scaffold(
-        topBar = {
-            AppTopBar(
-                title = state.header?.title ?: "Detalhes",
-                onNavigateBack = { onEvent(EventDetailsEvent.BackClicked) },
-            )
-        },
         bottomBar = {
             // AnimatedVisibility fica sempre presente na árvore (só alterna `visible`) para
             // que a transição de entrada realmente seja animada quando os dados chegarem.
@@ -104,11 +114,43 @@ fun EventDetailsScreen(
             ) {
                 DetailsContent(state = state, onEvent = onEvent)
             }
+
+            if (state.header != null) {
+                FloatingBackButton(
+                    onClick = { onEvent(EventDetailsEvent.BackClicked) },
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(MaterialTheme.spacing.space16),
+                )
+            }
         }
     }
 }
 
 private const val DURATION_MS = 300
+
+/** Botão circular semitransparente sobre a imagem de destaque — substitui o AppTopBar aqui. */
+@Composable
+private fun FloatingBackButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier.size(40.dp),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
+        shadowElevation = 2.dp,
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = "Voltar",
+                tint = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+    }
+}
 
 @Composable
 private fun DetailsContent(
@@ -125,32 +167,69 @@ private fun DetailsContent(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(220.dp),
+                    .height(260.dp),
             )
-            Column(Modifier.padding(MaterialTheme.spacing.md)) {
-                Text(header.title, style = MaterialTheme.typography.headlineSmall)
-                Text(
-                    header.dateText,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(top = MaterialTheme.spacing.sm),
-                )
-                Text(header.venueText, style = MaterialTheme.typography.bodyMedium)
-                Text(
-                    header.description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(top = MaterialTheme.spacing.md),
-                )
-                SectionTitle(
-                    text = "Ingressos",
-                    modifier = Modifier.padding(top = MaterialTheme.spacing.lg),
-                )
+            Surface(
+                shape = CardImageTopShape,
+                color = MaterialTheme.colorScheme.surface,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(Modifier.padding(MaterialTheme.spacing.space16)) {
+                    Text(header.title, style = MaterialTheme.typography.headlineSmall)
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(top = MaterialTheme.spacing.space12),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.LocationOn,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            header.venueText,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(start = MaterialTheme.spacing.space8),
+                        )
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(top = MaterialTheme.spacing.space8),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.CalendarMonth,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            header.dateText,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(start = MaterialTheme.spacing.space8),
+                        )
+                    }
+                    Text(
+                        header.description,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = MaterialTheme.spacing.space16),
+                    )
+                    SectionTitle(
+                        text = "Ingressos",
+                        modifier = Modifier.padding(top = MaterialTheme.spacing.space24),
+                    )
+                }
             }
         }
 
         items(state.ticketRows, key = { it.id }) { row ->
             TicketTypeRow(row = row, onEvent = onEvent)
-            HorizontalDivider()
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
     }
 }
@@ -163,23 +242,27 @@ private fun TicketTypeRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(MaterialTheme.spacing.md),
+            .padding(horizontal = MaterialTheme.spacing.space16, vertical = MaterialTheme.spacing.space12),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
             Text(row.name, style = MaterialTheme.typography.titleMedium)
             if (row.description.isNotBlank()) {
-                Text(row.description, style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    row.description,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-            Text(
-                row.priceText,
-                style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier.padding(top = MaterialTheme.spacing.xs),
+            PriceTag(
+                priceText = row.priceText,
+                modifier = Modifier.padding(top = MaterialTheme.spacing.space8),
             )
             Text(
                 row.availabilityText,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = MaterialTheme.spacing.space4),
             )
         }
         QuantitySelector(
@@ -197,20 +280,27 @@ private fun CheckoutBar(
     state: EventDetailsUiState,
     onEvent: (EventDetailsEvent) -> Unit,
 ) {
-    Surface(tonalElevation = 3.dp) {
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 8.dp,
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(MaterialTheme.spacing.md),
+                .padding(MaterialTheme.spacing.space16),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Column {
-                Text("Total", style = MaterialTheme.typography.labelSmall)
+                Text(
+                    "Total",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 Text(state.totalText, style = MaterialTheme.typography.titleLarge)
             }
             PrimaryButton(
-                text = "Comprar",
+                text = "Comprar Agora",
                 onClick = { onEvent(EventDetailsEvent.CheckoutClicked) },
                 enabled = state.canCheckout,
             )

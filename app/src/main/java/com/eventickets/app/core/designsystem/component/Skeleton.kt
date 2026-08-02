@@ -14,10 +14,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.Preview
@@ -70,9 +72,10 @@ fun SkeletonCard(
             SkeletonBox(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(120.dp),
+                    .height(130.dp),
+                cornerRadius = 20.dp,
             )
-            Spacer(modifier = Modifier.height(MaterialTheme.spacing.sm))
+            Spacer(modifier = Modifier.height(MaterialTheme.spacing.space8))
         }
         repeat(lineCount) { index ->
             val isLastLine = index == lineCount - 1
@@ -82,7 +85,7 @@ fun SkeletonCard(
                     .height(16.dp),
             )
             if (!isLastLine) {
-                Spacer(modifier = Modifier.height(MaterialTheme.spacing.xs))
+                Spacer(modifier = Modifier.height(MaterialTheme.spacing.space4))
             }
         }
     }
@@ -95,12 +98,13 @@ fun SkeletonCard(
 @Composable
 fun SkeletonBanner(
     modifier: Modifier = Modifier,
-    height: Dp = 160.dp,
+    height: Dp = 180.dp,
 ) {
     SkeletonBox(
         modifier = modifier
             .fillMaxWidth()
             .height(height),
+        cornerRadius = 20.dp,
     )
 }
 
@@ -114,7 +118,7 @@ fun SkeletonBanner(
 fun SkeletonList(
     modifier: Modifier = Modifier,
     itemCount: Int = 5,
-    itemSpacing: Dp = MaterialTheme.spacing.md,
+    itemSpacing: Dp = MaterialTheme.spacing.space16,
     itemContent: @Composable () -> Unit = { SkeletonCard() },
 ) {
     Column(modifier = modifier) {
@@ -132,7 +136,7 @@ fun EventListSkeleton(
     itemCount: Int = 5,
 ) {
     SkeletonList(
-        modifier = modifier.padding(MaterialTheme.spacing.md),
+        modifier = modifier.padding(MaterialTheme.spacing.space16),
         itemCount = itemCount,
     ) {
         SkeletonCard(lineCount = 3)
@@ -145,20 +149,20 @@ fun EventListSkeleton(
  */
 @Composable
 fun HomeSkeleton(modifier: Modifier = Modifier) {
-    Column(modifier = modifier.padding(MaterialTheme.spacing.md)) {
+    Column(modifier = modifier.padding(MaterialTheme.spacing.space16)) {
         SkeletonBanner()
-        Spacer(modifier = Modifier.height(MaterialTheme.spacing.lg))
+        Spacer(modifier = Modifier.height(MaterialTheme.spacing.space24))
         repeat(HOME_SKELETON_ROWS) { row ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md),
+                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.space16),
             ) {
                 repeat(HOME_SKELETON_COLUMNS) {
                     SkeletonCard(modifier = Modifier.weight(1f), lineCount = 2)
                 }
             }
             if (row != HOME_SKELETON_ROWS - 1) {
-                Spacer(modifier = Modifier.height(MaterialTheme.spacing.md))
+                Spacer(modifier = Modifier.height(MaterialTheme.spacing.space16))
             }
         }
     }
@@ -174,7 +178,7 @@ fun CityPickerSkeleton(
     itemCount: Int = 8,
 ) {
     SkeletonList(
-        modifier = modifier.padding(MaterialTheme.spacing.md),
+        modifier = modifier.padding(MaterialTheme.spacing.space16),
         itemCount = itemCount,
     ) {
         SkeletonBox(
@@ -194,25 +198,25 @@ fun CityPickerSkeleton(
 fun EventDetailsSkeleton(modifier: Modifier = Modifier) {
     Column(modifier = modifier.fillMaxWidth()) {
         SkeletonBanner(height = 220.dp)
-        Column(Modifier.padding(MaterialTheme.spacing.md)) {
+        Column(Modifier.padding(MaterialTheme.spacing.space16)) {
             SkeletonBox(
                 modifier = Modifier
                     .fillMaxWidth(0.7f)
                     .height(28.dp),
             )
-            Spacer(modifier = Modifier.height(MaterialTheme.spacing.sm))
+            Spacer(modifier = Modifier.height(MaterialTheme.spacing.space8))
             SkeletonBox(
                 modifier = Modifier
                     .fillMaxWidth(0.4f)
                     .height(18.dp),
             )
-            Spacer(modifier = Modifier.height(MaterialTheme.spacing.md))
+            Spacer(modifier = Modifier.height(MaterialTheme.spacing.space16))
             SkeletonBox(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp),
             )
-            Spacer(modifier = Modifier.height(MaterialTheme.spacing.lg))
+            Spacer(modifier = Modifier.height(MaterialTheme.spacing.space24))
             SkeletonList(itemCount = EVENT_DETAILS_SKELETON_ROWS) {
                 SkeletonCard(showImage = false, lineCount = 2)
             }
@@ -222,11 +226,36 @@ fun EventDetailsSkeleton(modifier: Modifier = Modifier) {
 
 private const val EVENT_DETAILS_SKELETON_ROWS = 3
 
+/**
+ * Placeholder pronto que imita o layout da tela de perfil: avatar circular + duas linhas de
+ * texto (nome/e-mail) + um card de informações, durante o carregamento.
+ */
+@Composable
+fun ProfileSkeleton(modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(MaterialTheme.spacing.space24),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        SkeletonBox(
+            modifier = Modifier.size(96.dp),
+            cornerRadius = 48.dp,
+        )
+        Spacer(modifier = Modifier.height(MaterialTheme.spacing.space16))
+        SkeletonBox(modifier = Modifier.fillMaxWidth(0.5f).height(20.dp))
+        Spacer(modifier = Modifier.height(MaterialTheme.spacing.space8))
+        SkeletonBox(modifier = Modifier.fillMaxWidth(0.7f).height(16.dp))
+        Spacer(modifier = Modifier.height(MaterialTheme.spacing.space32))
+        SkeletonCard(showImage = false, lineCount = 3, modifier = Modifier.fillMaxWidth())
+    }
+}
+
 @Preview(showBackground = true)
 @Composable
 private fun SkeletonBoxPreview() {
     EventTicketsTheme {
-        SkeletonBox(modifier = Modifier.fillMaxWidth().height(56.dp).padding(MaterialTheme.spacing.md))
+        SkeletonBox(modifier = Modifier.fillMaxWidth().height(56.dp).padding(MaterialTheme.spacing.space16))
     }
 }
 
@@ -234,7 +263,7 @@ private fun SkeletonBoxPreview() {
 @Composable
 private fun SkeletonCardPreview() {
     EventTicketsTheme {
-        SkeletonCard(modifier = Modifier.padding(MaterialTheme.spacing.md))
+        SkeletonCard(modifier = Modifier.padding(MaterialTheme.spacing.space16))
     }
 }
 
@@ -242,7 +271,7 @@ private fun SkeletonCardPreview() {
 @Composable
 private fun SkeletonBannerPreview() {
     EventTicketsTheme {
-        SkeletonBanner(modifier = Modifier.padding(MaterialTheme.spacing.md))
+        SkeletonBanner(modifier = Modifier.padding(MaterialTheme.spacing.space16))
     }
 }
 
@@ -250,7 +279,7 @@ private fun SkeletonBannerPreview() {
 @Composable
 private fun SkeletonListPreview() {
     EventTicketsTheme {
-        SkeletonList(modifier = Modifier.padding(MaterialTheme.spacing.md), itemCount = 3)
+        SkeletonList(modifier = Modifier.padding(MaterialTheme.spacing.space16), itemCount = 3)
     }
 }
 
@@ -270,6 +299,12 @@ private fun HomeSkeletonPreview() {
 @Composable
 private fun CityPickerSkeletonPreview() {
     EventTicketsTheme { CityPickerSkeleton() }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ProfileSkeletonPreview() {
+    EventTicketsTheme { ProfileSkeleton() }
 }
 
 @Preview(showBackground = true)

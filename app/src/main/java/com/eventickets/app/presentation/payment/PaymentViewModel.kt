@@ -10,6 +10,7 @@ import com.eventickets.app.domain.model.Cart
 import com.eventickets.app.domain.model.PaymentMethod
 import com.eventickets.app.domain.usecase.ClearCheckoutUseCase
 import com.eventickets.app.domain.usecase.GetCheckoutCartUseCase
+import com.eventickets.app.domain.usecase.GetCurrentUserUseCase
 import com.eventickets.app.domain.usecase.PurchaseTicketsUseCase
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,9 +20,10 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
 /**
- * ViewModel de pagamento. Lê o carrinho iniciado nos detalhes, valida os dados do comprador
- * e delega a compra ao [PurchaseTicketsUseCase]. Toda a regra (validação, cobrança, emissão,
- * transição de estado) está aqui — a tela só renderiza [PaymentUiState.status] e envia eventos.
+ * ViewModel de pagamento. Lê o carrinho iniciado nos detalhes, carrega o comprador (usuário
+ * autenticado, via [GetCurrentUserUseCase] — nunca Room diretamente) e delega a compra ao
+ * [PurchaseTicketsUseCase]. Toda a regra (validação, cobrança, emissão, transição de estado)
+ * está aqui — a tela só renderiza [PaymentUiState] e envia eventos.
  *
  * Robustez contra pagamento duplicado: [pay] verifica o status ATUAL antes de fazer qualquer
  * coisa e ignora silenciosamente uma nova tentativa enquanto [PaymentStatus.Loading] estiver
@@ -33,6 +35,7 @@ class PaymentViewModel(
     private val getCheckoutCart: GetCheckoutCartUseCase,
     private val purchaseTickets: PurchaseTicketsUseCase,
     private val clearCheckout: ClearCheckoutUseCase,
+    private val getCurrentUser: GetCurrentUserUseCase,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PaymentUiState())
@@ -45,18 +48,17 @@ class PaymentViewModel(
 
     init {
         renderCart()
+        loadBuyer()
     }
 
     fun onEvent(event: PaymentEvent) {
         when (event) {
-            is PaymentEvent.EmailChanged ->
-                _uiState.value = _uiState.value.copy(buyerEmail = event.email)
-
             is PaymentEvent.MethodSelected ->
                 _uiState.value = _uiState.value.copy(selectedMethod = event.method)
 
             PaymentEvent.PayClicked -> pay()
             PaymentEvent.BackClicked -> onBackClicked()
+            PaymentEvent.RetryLoadBuyer -> loadBuyer()
 
             PaymentEvent.ErrorDismissed ->
                 _uiState.value = _uiState.value.copy(status = PaymentStatus.Idle)
@@ -69,6 +71,33 @@ class PaymentViewModel(
         emit(PaymentEffect.NavigateBack)
     }
 
+    private fun loadBuyer() {
+        _uiState.value = _uiState.value.copy(buyer = BuyerStatus.Loading)
+        viewModelScope.launch {
+            when (val result = getCurrentUser()) {
+                is Resource.Success -> {
+                    val user = result.data
+                    if (user == null) {
+                        // O usuário nunca deve conseguir iniciar uma compra sem estar autenticado.
+                        emit(PaymentEffect.NavigateToLogin)
+                    } else {
+                        _uiState.value = _uiState.value.copy(
+                            buyer = BuyerStatus.Loaded(
+                                userId = user.id,
+                                name = user.name,
+                                email = user.email,
+                                photoUrl = user.photoUrl,
+                            ),
+                        )
+                    }
+                }
+                is Resource.Failure -> _uiState.value = _uiState.value.copy(
+                    buyer = BuyerStatus.Error(result.error.toUiText()),
+                )
+            }
+        }
+    }
+
     private fun pay() {
         val currentCart = cart ?: return
         val current = _uiState.value
@@ -77,6 +106,7 @@ class PaymentViewModel(
         // (mesmo antes da UI recompor o botão desabilitado) é completamente ignorado.
         if (current.status is PaymentStatus.Loading) return
         if (!current.canPay) return
+        val buyer = current.buyer as? BuyerStatus.Loaded ?: return
 
         viewModelScope.launch {
             _uiState.value = current.copy(status = PaymentStatus.Loading)
@@ -89,7 +119,8 @@ class PaymentViewModel(
                 cart = currentCart,
                 method = current.selectedMethod,
                 cardToken = cardToken,
-                buyerEmail = current.buyerEmail.trim(),
+                buyerEmail = buyer.email,
+                userId = buyer.userId,
             )
 
             when (result) {

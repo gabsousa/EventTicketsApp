@@ -1,5 +1,7 @@
 package com.eventickets.app.presentation.search
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -17,6 +20,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,7 +31,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.eventickets.app.core.designsystem.component.AppSearchBar
 import com.eventickets.app.core.designsystem.component.EmptyState
@@ -71,16 +77,25 @@ fun SearchScreen(
     onEvent: (SearchEvent) -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
-        FilterHeader(
-            cityName = state.cityLabel,
-            onClick = { onEvent(SearchEvent.CityClicked) },
-        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = MaterialTheme.spacing.space12),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            FilterHeader(
+                cityName = state.cityLabel,
+                onClick = { onEvent(SearchEvent.CityClicked) },
+            )
+        }
 
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = MaterialTheme.spacing.md),
+                .padding(horizontal = MaterialTheme.spacing.space16)
+                .padding(bottom = MaterialTheme.spacing.space12),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.space8),
         ) {
             AppSearchBar(
                 query = state.query,
@@ -93,20 +108,33 @@ fun SearchScreen(
             )
         }
 
-        when {
-            state.isLoading -> EventListSkeleton()
-            state.errorMessage != null -> ErrorView(
-                message = state.errorMessage.asString(),
-                onRetry = { onEvent(SearchEvent.Retry) },
-            )
-            state.showEmpty -> EmptyState(
-                title = "Nenhum resultado",
-                subtitle = "Tente outros termos de busca",
-            )
-            else -> SearchResults(state = state, onEvent = onEvent)
+        Crossfade(targetState = state.contentKind, label = "search-content") { kind ->
+            when (kind) {
+                SearchContentKind.LOADING -> EventListSkeleton()
+                SearchContentKind.ERROR -> ErrorView(
+                    message = state.errorMessage?.asString().orEmpty(),
+                    onRetry = { onEvent(SearchEvent.Retry) },
+                )
+                SearchContentKind.EMPTY -> EmptyState(
+                    title = "Nenhum resultado",
+                    subtitle = "Tente outros termos de busca",
+                )
+                SearchContentKind.RESULTS -> SearchResults(state = state, onEvent = onEvent)
+            }
         }
     }
 }
+
+/** Só para o [Crossfade] entre estados — puramente de apresentação, não existe na ViewModel. */
+private enum class SearchContentKind { LOADING, ERROR, EMPTY, RESULTS }
+
+private val SearchUiState.contentKind: SearchContentKind
+    get() = when {
+        isLoading -> SearchContentKind.LOADING
+        errorMessage != null -> SearchContentKind.ERROR
+        showEmpty -> SearchContentKind.EMPTY
+        else -> SearchContentKind.RESULTS
+    }
 
 /** Botão de ordenação: alterna entre A-Z e Z-A. Aplicado localmente, sem nova busca. */
 @Composable
@@ -117,8 +145,24 @@ private fun SortButton(
     var expanded by remember { mutableStateOf(false) }
 
     Box {
-        IconButton(onClick = { expanded = true }) {
-            Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = "Ordenar resultados (${selected.label})")
+        IconButton(
+            onClick = { expanded = true },
+            modifier = Modifier.size(56.dp),
+            colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(MaterialTheme.shapes.medium)
+                    .border(
+                        width = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                        shape = MaterialTheme.shapes.medium,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = "Ordenar resultados (${selected.label})")
+            }
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             SortOrder.entries.forEach { option ->
@@ -146,8 +190,8 @@ private fun SearchResults(
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(MaterialTheme.spacing.md),
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md),
+        contentPadding = PaddingValues(MaterialTheme.spacing.space16),
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.space16),
     ) {
         items(state.results, key = { it.id }) { event ->
             EventCard(

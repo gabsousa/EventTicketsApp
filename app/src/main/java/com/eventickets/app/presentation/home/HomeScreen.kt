@@ -1,8 +1,12 @@
 package com.eventickets.app.presentation.home
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -13,6 +17,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -55,41 +60,70 @@ fun HomeRoute(
 
 /**
  * Stateless: recebe estado + um único callback de eventos. 100% previewável.
- * Sem TopAppBar — o topo é só o [FilterHeader], já que a Home faz parte da Bottom Navigation.
+ * Sem TopAppBar — o topo é só o [FilterHeader] centralizado como uma pílula, já que a Home
+ * faz parte da Bottom Navigation.
  */
 @Composable
 fun HomeScreen(
     state: HomeUiState,
     onEvent: (HomeEvent) -> Unit,
 ) {
-    Scaffold(
-        topBar = {
-            FilterHeader(
-                cityName = state.cityLabel,
-                onClick = { onEvent(HomeEvent.CityClicked) },
-            )
-        },
-    ) { padding ->
-        when {
-            state.isLoading -> HomeSkeleton(Modifier.padding(padding))
-            state.errorMessage != null -> ErrorView(
-                message = state.errorMessage.asString(),
-                modifier = Modifier.padding(padding),
-                onRetry = { onEvent(HomeEvent.Retry) },
-            )
-            state.isEmpty -> EmptyState(
-                title = "Nenhum evento por aqui",
-                subtitle = "Tente selecionar outra cidade",
-                modifier = Modifier.padding(padding),
-            )
-            else -> HomeContent(
-                state = state,
-                onEvent = onEvent,
-                contentPadding = padding,
-            )
+    Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = padding.calculateTopPadding()),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = MaterialTheme.spacing.space12),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                FilterHeader(
+                    cityName = state.cityLabel,
+                    onClick = { onEvent(HomeEvent.CityClicked) },
+                )
+            }
+
+            Box(modifier = Modifier.weight(1f)) {
+                Crossfade(targetState = state.contentKind, label = "home-content") { kind ->
+                    when (kind) {
+                        HomeContentKind.LOADING -> HomeSkeleton(
+                            modifier = Modifier.padding(bottom = padding.calculateBottomPadding()),
+                        )
+                        HomeContentKind.ERROR -> ErrorView(
+                            message = state.errorMessage?.asString().orEmpty(),
+                            modifier = Modifier.padding(bottom = padding.calculateBottomPadding()),
+                            onRetry = { onEvent(HomeEvent.Retry) },
+                        )
+                        HomeContentKind.EMPTY -> EmptyState(
+                            title = "Nenhum evento por aqui",
+                            subtitle = "Tente selecionar outra cidade",
+                            modifier = Modifier.padding(bottom = padding.calculateBottomPadding()),
+                        )
+                        HomeContentKind.CONTENT -> HomeContent(
+                            state = state,
+                            onEvent = onEvent,
+                            contentPadding = PaddingValues(bottom = padding.calculateBottomPadding()),
+                        )
+                    }
+                }
+            }
         }
     }
 }
+
+/** Só para o [Crossfade] entre estados — puramente de apresentação, não existe na ViewModel. */
+private enum class HomeContentKind { LOADING, ERROR, EMPTY, CONTENT }
+
+private val HomeUiState.contentKind: HomeContentKind
+    get() = when {
+        isLoading -> HomeContentKind.LOADING
+        errorMessage != null -> HomeContentKind.ERROR
+        isEmpty -> HomeContentKind.EMPTY
+        else -> HomeContentKind.CONTENT
+    }
 
 /**
  * Conteúdo principal: banner de destaques + grid de 2 colunas com os próximos eventos.
@@ -107,13 +141,13 @@ private fun HomeContent(
         columns = GridCells.Fixed(2),
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
-            top = contentPadding.calculateTopPadding() + MaterialTheme.spacing.sm,
-            start = MaterialTheme.spacing.md,
-            end = MaterialTheme.spacing.md,
-            bottom = MaterialTheme.spacing.lg,
+            top = contentPadding.calculateTopPadding() + MaterialTheme.spacing.space8,
+            start = MaterialTheme.spacing.space16,
+            end = MaterialTheme.spacing.space16,
+            bottom = MaterialTheme.spacing.space24,
         ),
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md),
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md),
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.space16),
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.space16),
     ) {
         if (state.featured.isNotEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
@@ -131,7 +165,7 @@ private fun HomeContent(
 
         if (state.events.isNotEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                SectionTitle("Próximos eventos")
+                SectionTitle(text = "Próximos eventos")
             }
             items(state.events, key = { it.id }) { event ->
                 EventCard(

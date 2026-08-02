@@ -8,6 +8,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -18,6 +19,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
+import com.eventickets.app.core.designsystem.theme.spacing
 
 /**
  * Seletor de quantidade (stepper). Stateless: valor + limites vêm de fora; toda regra de
@@ -35,12 +37,16 @@ fun QuantitySelector(
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.space12),
     ) {
         FilledIconButton(
             onClick = onDecrement,
             enabled = canDecrement,
-            modifier = Modifier.size(40.dp),
+            modifier = Modifier.size(48.dp),
+            colors = IconButtonDefaults.filledIconButtonColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
+                contentColor = MaterialTheme.colorScheme.primary,
+            ),
         ) {
             Icon(Icons.Default.Remove, contentDescription = "Remover um")
         }
@@ -48,14 +54,19 @@ fun QuantitySelector(
         Text(
             text = quantity.toString(),
             style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
-            modifier = Modifier.widthIn(min = 24.dp),
+            modifier = Modifier.widthIn(min = 32.dp),
         )
 
         FilledIconButton(
             onClick = onIncrement,
             enabled = canIncrement,
-            modifier = Modifier.size(40.dp),
+            modifier = Modifier.size(48.dp),
+            colors = IconButtonDefaults.filledIconButtonColors(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+            ),
         ) {
             Icon(Icons.Default.Add, contentDescription = "Adicionar um")
         }

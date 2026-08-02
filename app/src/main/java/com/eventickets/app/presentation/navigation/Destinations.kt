@@ -17,4 +17,8 @@ object Destinations {
 
     const val PAYMENT = "payment"
     const val PURCHASE_SUCCESS = "purchase_success"
+
+    const val PROFILE = "profile"
+    const val LOGIN = "login"
+    const val REGISTER = "register"
 }

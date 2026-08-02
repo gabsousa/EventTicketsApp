@@ -47,7 +47,7 @@ class SearchEventsUseCaseTest {
         var searchCount = 0
         override suspend fun getFeaturedEvents(cityId: String?): Resource<List<Event>> =
             Resource.Success(emptyList())
-        override suspend fun getEventsByCity(cityId: String): Resource<List<Event>> =
+        override suspend fun getEventsByCity(cityId: String?): Resource<List<Event>> =
             Resource.Success(emptyList())
         override suspend fun searchEvents(query: String, cityId: String?): Resource<List<Event>> {
             searchCount++

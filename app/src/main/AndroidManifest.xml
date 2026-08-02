@@ -3,6 +3,15 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!--
+        Obrigatório para Android 11+ (API 30+): declara visibilidade do pacote do serviço
+        de integração Cielo Smart (UriApp). Sem isso o sistema bloqueia a detecção do Intent.
+        Referência: https://docs.cielo.com.br/cielo-smart/docs/configurando-o-android-manifest
+    -->
+    <queries>
+        <package android:name="com.ads.lio.uriappclient" />
+    </queries>
+
     <application
         android:name=".EventTicketsApplication"
         android:allowBackup="true"
@@ -19,6 +28,25 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!--
+            Recebe o callback da Cielo Smart após pagamento/cancelamento/erro.
+            Scheme e host devem coincidir com o urlCallback enviado no deep link de pagamento:
+              lio://payment?request=<base64>&urlCallback=order://response
+            Referência: https://docs.cielo.com.br/cielo-smart/docs/configurando-o-android-manifest
+        -->
+        <activity
+            android:name=".presentation.payment.CieloResponseActivity"
+            android:exported="true"
+            android:launchMode="singleTop">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data
+                    android:host="response"
+                    android:scheme="order" />
             </intent-filter>
         </activity>
 

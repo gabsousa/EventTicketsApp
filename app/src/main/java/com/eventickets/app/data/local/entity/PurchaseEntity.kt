@@ -21,6 +21,7 @@ import com.eventickets.app.domain.model.PurchaseStatus
 )
 data class PurchaseEntity(
     @PrimaryKey val purchaseId: String,
+    val userId: String,
     val eventId: String,
     val eventName: String,
     val city: String,

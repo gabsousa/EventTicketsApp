@@ -24,6 +24,12 @@ sealed interface AppError {
     /** Falha de autenticação/autorização (401/403). */
     data object Unauthorized : AppError
 
+    /** E-mail e/ou senha não conferem com nenhuma conta cadastrada. */
+    data object InvalidCredentials : AppError
+
+    /** Já existe uma conta cadastrada com esse e-mail. */
+    data object EmailAlreadyInUse : AppError
+
     /** Pagamento recusado pela adquirente/gateway (cartão sem saldo, dados inválidos etc.). */
     data class PaymentDeclined(val reason: String?) : AppError
 

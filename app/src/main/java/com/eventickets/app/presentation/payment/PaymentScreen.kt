@@ -9,27 +9,30 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.eventickets.app.core.designsystem.component.AppDialog
 import com.eventickets.app.core.designsystem.component.AppTopBar
+import com.eventickets.app.core.designsystem.component.BuyerInfoCard
+import com.eventickets.app.core.designsystem.component.ErrorView
 import com.eventickets.app.core.designsystem.component.LoadingOverlay
 import com.eventickets.app.core.designsystem.component.PrimaryButton
 import com.eventickets.app.core.designsystem.component.SectionTitle
+import com.eventickets.app.core.designsystem.component.SkeletonCard
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
 import com.eventickets.app.core.designsystem.theme.spacing
 import com.eventickets.app.core.ui.UiText
@@ -40,6 +43,7 @@ import org.koin.androidx.compose.koinViewModel
 fun PaymentRoute(
     onNavigateBack: () -> Unit,
     onOpenPurchaseSuccess: () -> Unit,
+    onNavigateToLogin: () -> Unit,
     viewModel: PaymentViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -49,6 +53,7 @@ fun PaymentRoute(
             when (effect) {
                 PaymentEffect.OpenPurchaseSuccess -> onOpenPurchaseSuccess()
                 PaymentEffect.NavigateBack -> onNavigateBack()
+                PaymentEffect.NavigateToLogin -> onNavigateToLogin()
             }
         }
     }
@@ -62,6 +67,11 @@ fun PaymentRoute(
  * Enquanto [PaymentUiState.isProcessing] é verdadeiro: o botão de pagar fica desabilitado,
  * o back do sistema é ignorado ([BackHandler]) e um [LoadingOverlay] cobre a tela inteira —
  * nenhum elemento (topo, campos, botão) pode ser tocado até o resultado chegar.
+ *
+ * O comprador nunca é digitado: vem do usuário autenticado ([BuyerStatus]), exibido em um
+ * [BuyerInfoCard] somente leitura. Enquanto carrega, mostra skeleton; se falhar, um
+ * [ErrorView] com "Tentar novamente" — sem usuário autenticado, a navegação para o Login
+ * acontece automaticamente (ver [PaymentViewModel.loadBuyer]).
  */
 @Composable
 fun PaymentScreen(
@@ -95,7 +105,7 @@ fun PaymentScreen(
                     enabled = state.canPay,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(MaterialTheme.spacing.md),
+                        .padding(MaterialTheme.spacing.space16),
                 )
             },
         ) { padding ->
@@ -104,33 +114,46 @@ fun PaymentScreen(
                     .fillMaxSize()
                     .padding(padding)
                     .verticalScroll(rememberScrollState())
-                    .padding(MaterialTheme.spacing.md),
-                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md),
+                    .padding(MaterialTheme.spacing.space16),
+                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.space16),
             ) {
-                SectionTitle(text = state.eventTitle)
-
-                OrderSummary(state = state)
-
-                HorizontalDivider()
-
-                SectionTitle(text = "Dados do comprador", style = MaterialTheme.typography.titleMedium)
-                OutlinedTextField(
-                    value = state.buyerEmail,
-                    onValueChange = { onEvent(PaymentEvent.EmailChanged(it)) },
-                    label = { Text("E-mail") },
-                    singleLine = true,
+                Card(
                     modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Email,
-                        imeAction = ImeAction.Done,
-                    ),
-                )
+                    shape = MaterialTheme.shapes.large,
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(MaterialTheme.spacing.space16),
+                        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.space16),
+                    ) {
+                        SectionTitle(text = state.eventTitle)
+                        OrderSummary(state = state)
+                    }
+                }
 
-                SectionTitle(text = "Forma de pagamento", style = MaterialTheme.typography.titleMedium)
-                PaymentMethodSelector(
-                    selected = state.selectedMethod,
-                    onSelected = { onEvent(PaymentEvent.MethodSelected(it)) },
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.space8)) {
+                    SectionTitle(text = "Comprador", style = MaterialTheme.typography.titleMedium)
+                    BuyerSection(buyer = state.buyer, onRetry = { onEvent(PaymentEvent.RetryLoadBuyer) })
+                }
+
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.large,
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(MaterialTheme.spacing.space16),
+                        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.space16),
+                    ) {
+                        SectionTitle(text = "Forma de pagamento", style = MaterialTheme.typography.titleMedium)
+                        PaymentMethodSelector(
+                            selected = state.selectedMethod,
+                            onSelected = { onEvent(PaymentEvent.MethodSelected(it)) },
+                        )
+                    }
+                }
             }
         }
 
@@ -141,8 +164,27 @@ fun PaymentScreen(
 }
 
 @Composable
+private fun BuyerSection(
+    buyer: BuyerStatus,
+    onRetry: () -> Unit,
+) {
+    when (buyer) {
+        BuyerStatus.Loading -> SkeletonCard(showImage = false, lineCount = 2)
+        is BuyerStatus.Loaded -> BuyerInfoCard(
+            name = buyer.name,
+            email = buyer.email,
+            photoUrl = buyer.photoUrl,
+        )
+        is BuyerStatus.Error -> ErrorView(
+            message = buyer.message.asString(),
+            onRetry = onRetry,
+        )
+    }
+}
+
+@Composable
 private fun OrderSummary(state: PaymentUiState) {
-    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.sm)) {
+    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.space8)) {
         state.lines.forEach { line ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -159,12 +201,17 @@ private fun OrderSummary(state: PaymentUiState) {
                 Text(line.subtotalText, style = MaterialTheme.typography.bodyLarge)
             }
         }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text("Total", style = MaterialTheme.typography.titleMedium)
-            Text(state.totalText, style = MaterialTheme.typography.titleMedium)
+            Text(
+                text = state.totalText,
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
         }
     }
 }
@@ -174,16 +221,26 @@ private fun PaymentMethodSelector(
     selected: PaymentMethod,
     onSelected: (PaymentMethod) -> Unit,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.sm)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.space8)) {
         FilterChip(
             selected = selected == PaymentMethod.CREDIT_CARD,
             onClick = { onSelected(PaymentMethod.CREDIT_CARD) },
             label = { Text("Cartão de crédito") },
+            shape = MaterialTheme.shapes.medium,
+            colors = FilterChipDefaults.filterChipColors(
+                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
+                selectedLabelColor = MaterialTheme.colorScheme.primary,
+            ),
         )
         FilterChip(
             selected = selected == PaymentMethod.PIX,
             onClick = { onSelected(PaymentMethod.PIX) },
             label = { Text("Pix") },
+            shape = MaterialTheme.shapes.medium,
+            colors = FilterChipDefaults.filterChipColors(
+                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
+                selectedLabelColor = MaterialTheme.colorScheme.primary,
+            ),
         )
     }
 }
@@ -200,7 +257,44 @@ private fun PaymentScreenPreview() {
                     CartLineUi("2", "VIP", "1x", "R$ 350,00", "R$ 350,00"),
                 ),
                 totalText = "R$ 590,00",
-                buyerEmail = "cliente@email.com",
+                buyer = BuyerStatus.Loaded(
+                    userId = "u1",
+                    name = "Ana Beatriz Silva",
+                    email = "ana.silva@email.com",
+                    photoUrl = null,
+                ),
+            ),
+            onEvent = {},
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun PaymentScreenBuyerLoadingPreview() {
+    EventTicketsTheme {
+        PaymentScreen(
+            state = PaymentUiState(
+                eventTitle = "Festival de Verão",
+                lines = listOf(CartLineUi("1", "Pista", "2x", "R$ 120,00", "R$ 240,00")),
+                totalText = "R$ 240,00",
+                buyer = BuyerStatus.Loading,
+            ),
+            onEvent = {},
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun PaymentScreenBuyerErrorPreview() {
+    EventTicketsTheme {
+        PaymentScreen(
+            state = PaymentUiState(
+                eventTitle = "Festival de Verão",
+                lines = listOf(CartLineUi("1", "Pista", "2x", "R$ 120,00", "R$ 240,00")),
+                totalText = "R$ 240,00",
+                buyer = BuyerStatus.Error(UiText.Dynamic("Não foi possível carregar seus dados.")),
             ),
             onEvent = {},
         )
@@ -216,7 +310,12 @@ private fun PaymentScreenProcessingPreview() {
                 eventTitle = "Festival de Verão",
                 lines = listOf(CartLineUi("1", "Pista", "2x", "R$ 120,00", "R$ 240,00")),
                 totalText = "R$ 240,00",
-                buyerEmail = "cliente@email.com",
+                buyer = BuyerStatus.Loaded(
+                    userId = "u1",
+                    name = "Ana Beatriz Silva",
+                    email = "ana.silva@email.com",
+                    photoUrl = null,
+                ),
                 status = PaymentStatus.Loading,
             ),
             onEvent = {},
@@ -233,7 +332,12 @@ private fun PaymentScreenErrorPreview() {
                 eventTitle = "Festival de Verão",
                 lines = listOf(CartLineUi("1", "Pista", "2x", "R$ 120,00", "R$ 240,00")),
                 totalText = "R$ 240,00",
-                buyerEmail = "cliente@email.com",
+                buyer = BuyerStatus.Loaded(
+                    userId = "u1",
+                    name = "Ana Beatriz Silva",
+                    email = "ana.silva@email.com",
+                    photoUrl = null,
+                ),
                 status = PaymentStatus.Failure(
                     UiText.Dynamic("Pagamento recusado. Tente outro método."),
                 ),

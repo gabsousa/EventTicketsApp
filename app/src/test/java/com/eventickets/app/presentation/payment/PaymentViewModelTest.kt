@@ -13,9 +13,12 @@ import com.eventickets.app.domain.model.PaymentRequest
 import com.eventickets.app.domain.model.Purchase
 import com.eventickets.app.domain.model.TicketSelection
 import com.eventickets.app.domain.model.TicketType
+import com.eventickets.app.domain.model.User
+import com.eventickets.app.domain.repository.AuthRepository
 import com.eventickets.app.domain.repository.PurchaseRepository
 import com.eventickets.app.domain.usecase.ClearCheckoutUseCase
 import com.eventickets.app.domain.usecase.GetCheckoutCartUseCase
+import com.eventickets.app.domain.usecase.GetCurrentUserUseCase
 import com.eventickets.app.domain.usecase.PurchaseTicketsUseCase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
@@ -49,6 +52,12 @@ class PaymentViewModelTest {
         maxPerOrder = 4,
     )
 
+    private val authenticatedUser = User(
+        id = "u1",
+        name = "Comprador Teste",
+        email = "comprador@email.com",
+    )
+
     private fun cart() = Cart(
         eventId = "e1",
         eventTitle = "Show",
@@ -58,19 +67,22 @@ class PaymentViewModelTest {
         selections = listOf(TicketSelection(ticketType, 1)),
     )
 
-    private fun viewModel(gateway: PaymentGateway, checkoutRepository: CheckoutRepositoryImpl) =
-        PaymentViewModel(
+    private suspend fun viewModel(gateway: PaymentGateway, checkoutRepository: CheckoutRepositoryImpl): PaymentViewModel {
+        val vm = PaymentViewModel(
             getCheckoutCart = GetCheckoutCartUseCase(checkoutRepository),
             purchaseTickets = PurchaseTicketsUseCase(gateway, RecordingPurchaseRepository()),
             clearCheckout = ClearCheckoutUseCase(checkoutRepository),
+            getCurrentUser = GetCurrentUserUseCase(FakeAuthRepository(authenticatedUser)),
         )
+        return vm
+    }
 
     @Test
     fun `segundo PayClicked durante o processamento nao gera segunda cobranca`() = runTest {
         val checkoutRepository = CheckoutRepositoryImpl().apply { startCheckout(cart()) }
         val gateway = ControllableGateway()
         val viewModel = viewModel(gateway, checkoutRepository)
-        viewModel.onEvent(PaymentEvent.EmailChanged("comprador@email.com"))
+        advanceUntilIdle() // garante que o comprador (usuário autenticado) já foi carregado
 
         // Primeiro clique: dispara a corrotina, que fica suspensa aguardando o gateway.
         viewModel.onEvent(PaymentEvent.PayClicked)
@@ -97,7 +109,7 @@ class PaymentViewModelTest {
         val checkoutRepository = CheckoutRepositoryImpl().apply { startCheckout(cart()) }
         val gateway = ControllableGateway()
         val viewModel = viewModel(gateway, checkoutRepository)
-        viewModel.onEvent(PaymentEvent.EmailChanged("comprador@email.com"))
+        advanceUntilIdle()
 
         viewModel.onEvent(PaymentEvent.PayClicked)
         gateway.resultChannel.send(Resource.Failure(AppError.PaymentDeclined("saldo insuficiente")))
@@ -122,9 +134,21 @@ class PaymentViewModelTest {
     }
 
     private class RecordingPurchaseRepository : PurchaseRepository {
-        override suspend fun confirmPurchase(cart: Cart, payment: PaymentConfirmation): Resource<List<Purchase>> =
-            Resource.Success(emptyList())
+        override suspend fun confirmPurchase(
+            cart: Cart,
+            payment: PaymentConfirmation,
+            userId: String,
+        ): Resource<List<Purchase>> = Resource.Success(emptyList())
         override fun observeActivePurchases(): Flow<List<Purchase>> = flowOf(emptyList())
         override fun observeFinishedPurchases(): Flow<List<Purchase>> = flowOf(emptyList())
+    }
+
+    private class FakeAuthRepository(private val user: User?) : AuthRepository {
+        override suspend fun getCurrentUser(): Resource<User?> = Resource.Success(user)
+        override suspend fun login(email: String, password: String): Resource<User> =
+            error("não utilizado neste teste")
+        override suspend fun register(name: String, email: String, password: String): Resource<User> =
+            error("não utilizado neste teste")
+        override suspend fun logout(): Resource<Unit> = error("não utilizado neste teste")
     }
 }

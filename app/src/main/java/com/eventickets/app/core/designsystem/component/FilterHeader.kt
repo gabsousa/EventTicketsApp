@@ -1,11 +1,12 @@
 package com.eventickets.app.core.designsystem.component
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -15,13 +16,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
+import com.eventickets.app.core.designsystem.theme.PillShape
 import com.eventickets.app.core.designsystem.theme.spacing
 
 /**
  * Cabeçalho reutilizável usado no topo das abas (Home/Search/Tickets) no lugar de uma
  * TopAppBar. Exibe apenas a cidade selecionada e notifica o clique — quem decide o que
  * fazer (abrir o CityPicker) é a tela/ViewModel, nunca este componente.
+ *
+ * Larguras: só o conteúdo (pílula) — quem chama é responsável por centralizar
+ * horizontalmente (ex.: dentro de um `Box(contentAlignment = Alignment.TopCenter)`).
  */
 @Composable
 fun FilterHeader(
@@ -29,23 +35,39 @@ fun FilterHeader(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(modifier = modifier.fillMaxWidth()) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier,
+        shape = PillShape,
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 3.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick)
-                .padding(horizontal = MaterialTheme.spacing.md, vertical = MaterialTheme.spacing.sm),
+            modifier = Modifier.padding(
+                horizontal = MaterialTheme.spacing.space16,
+                vertical = MaterialTheme.spacing.space12,
+            ),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.space8),
         ) {
-            Icon(Icons.Default.LocationOn, contentDescription = null)
+            Icon(
+                imageVector = Icons.Default.LocationOn,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp),
+            )
             Text(
                 text = cityName,
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = MaterialTheme.spacing.xs),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface,
             )
-            Icon(Icons.Default.ArrowDropDown, contentDescription = "Selecionar cidade")
+            Icon(
+                imageVector = Icons.Default.KeyboardArrowDown,
+                contentDescription = "Selecionar cidade",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
+            )
         }
     }
 }

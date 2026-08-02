@@ -27,11 +27,16 @@ class PurchaseRepositoryImpl(
     private val purchaseDao: PurchaseDao,
 ) : PurchaseRepository {
 
-    override suspend fun confirmPurchase(cart: Cart, payment: PaymentConfirmation): Resource<List<Purchase>> {
+    override suspend fun confirmPurchase(
+        cart: Cart,
+        payment: PaymentConfirmation,
+        userId: String,
+    ): Resource<List<Purchase>> {
         val now = LocalDateTime.now()
         val purchases = cart.selections.map { selection ->
             Purchase(
                 purchaseId = UUID.randomUUID().toString(),
+                userId = userId,
                 eventId = cart.eventId,
                 eventName = cart.eventTitle,
                 city = cart.city,

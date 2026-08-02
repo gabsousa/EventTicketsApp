@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.Flow
  * decide o que é "ativo".
  */
 interface PurchaseRepository {
-    suspend fun confirmPurchase(cart: Cart, payment: PaymentConfirmation): Resource<List<Purchase>>
+    suspend fun confirmPurchase(cart: Cart, payment: PaymentConfirmation, userId: String): Resource<List<Purchase>>
     fun observeActivePurchases(): Flow<List<Purchase>>
     fun observeFinishedPurchases(): Flow<List<Purchase>>
 }

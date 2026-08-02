@@ -29,6 +29,7 @@ class PurchaseTicketsUseCase(
         method: PaymentMethod,
         cardToken: String?,
         buyerEmail: String,
+        userId: String,
     ): Resource<List<Purchase>> {
 
         if (cart.isEmpty) return Resource.Failure(AppError.EmptyCart)
@@ -48,7 +49,7 @@ class PurchaseTicketsUseCase(
 
         return when (val payment = paymentGateway.charge(request)) {
             is Resource.Failure -> payment
-            is Resource.Success -> purchaseRepository.confirmPurchase(cart, payment.data)
+            is Resource.Success -> purchaseRepository.confirmPurchase(cart, payment.data, userId)
         }
     }
 }

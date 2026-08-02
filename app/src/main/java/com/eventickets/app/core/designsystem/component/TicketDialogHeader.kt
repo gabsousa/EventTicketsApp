@@ -1,0 +1,28 @@
+package com.eventickets.app.core.designsystem.component
+
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
+import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
+
+/** Cabeçalho do [TicketDialog]: apenas o título "Ingresso". */
+@Composable
+fun TicketDialogHeader(modifier: Modifier = Modifier) {
+    Text(
+        text = "Ingresso",
+        style = MaterialTheme.typography.titleLarge,
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = modifier,
+    )
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun TicketDialogHeaderPreview() {
+    EventTicketsTheme {
+        TicketDialogHeader(modifier = Modifier.fillMaxWidth())
+    }
+}

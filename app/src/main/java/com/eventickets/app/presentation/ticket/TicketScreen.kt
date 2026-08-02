@@ -1,22 +1,31 @@
 package com.eventickets.app.presentation.ticket
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ConfirmationNumber
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -25,6 +34,7 @@ import com.eventickets.app.core.designsystem.component.ErrorView
 import com.eventickets.app.core.designsystem.component.EventListSkeleton
 import com.eventickets.app.core.designsystem.component.FilterHeader
 import com.eventickets.app.core.designsystem.component.TicketCard
+import com.eventickets.app.core.designsystem.component.TicketDialog
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
 import com.eventickets.app.core.designsystem.theme.spacing
 import org.koin.androidx.compose.koinViewModel
@@ -49,78 +59,121 @@ fun TicketRoute(
 
 /**
  * Stateless: recebe estado + um único callback de eventos. Sem TopAppBar — reutiliza o
- * mesmo [FilterHeader] de Home/Search, seguido do [TabRow] Ativos/Encerrados.
+ * mesmo [FilterHeader] de Home/Search, centralizado, seguido do Segmented Button
+ * Ativos/Encerrados.
  */
 @Composable
 fun TicketScreen(
     state: TicketUiState,
     onEvent: (TicketEvent) -> Unit,
 ) {
-    Scaffold(
-        topBar = {
-            Column {
-                FilterHeader(
-                    cityName = state.cityLabel,
-                    onClick = { onEvent(TicketEvent.CityClicked) },
-                )
-                TicketTabRow(
-                    selectedTab = state.selectedTab,
-                    onTabSelected = { onEvent(TicketEvent.TabSelected(it)) },
-                )
-            }
-        },
-    ) { padding ->
-        when {
-            state.isLoading -> EventListSkeleton(Modifier.padding(padding))
-            state.errorMessage != null -> ErrorView(
-                message = state.errorMessage.asString(),
-                modifier = Modifier.padding(padding),
-                onRetry = { onEvent(TicketEvent.Retry) },
+    // Estado puramente de apresentação (qual ingresso está com o Dialog aberto) — não pertence
+    // à ViewModel: não sobrevive a mudanças de configuração de propósito, e fechar o Dialog
+    // nunca navega, então o scroll da lista abaixo nunca é afetado.
+    var selectedTicket by remember { mutableStateOf<TicketUi?>(null) }
+
+    Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = padding.calculateTopPadding()),
+        ) {
+            TicketTabRow(
+                selectedTab = state.selectedTab,
+                onTabSelected = { onEvent(TicketEvent.TabSelected(it)) },
+                modifier = Modifier.padding(horizontal = MaterialTheme.spacing.space16),
             )
-            state.isEmpty -> EmptyState(
-                title = state.selectedTab.emptyTitle,
-                subtitle = state.selectedTab.emptySubtitle,
-                icon = Icons.Default.ConfirmationNumber,
-                modifier = Modifier.padding(padding),
-            )
-            else -> LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-                contentPadding = PaddingValues(MaterialTheme.spacing.md),
-                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md),
-            ) {
-                items(state.visibleTickets, key = { it.id }) { ticket ->
-                    TicketCard(
-                        eventTitle = ticket.eventTitle,
-                        ticketTypeName = ticket.ticketTypeName,
-                        dateText = ticket.dateText,
-                        cityText = ticket.cityText,
-                        venueText = ticket.venueText,
-                        qrCodeContent = ticket.qrCodeContent,
-                        isEnded = state.selectedTab == TicketTab.ENDED,
-                    )
+
+            Box(modifier = Modifier.weight(1f)) {
+                Crossfade(targetState = state.contentKind to state.selectedTab, label = "ticket-content") { (kind, tab) ->
+                    when (kind) {
+                        TicketContentKind.LOADING -> EventListSkeleton()
+                        TicketContentKind.ERROR -> ErrorView(
+                            message = state.errorMessage?.asString().orEmpty(),
+                            modifier = Modifier.padding(bottom = padding.calculateBottomPadding()),
+                            onRetry = { onEvent(TicketEvent.Retry) },
+                        )
+                        TicketContentKind.EMPTY -> EmptyState(
+                            title = tab.emptyTitle,
+                            subtitle = tab.emptySubtitle,
+                            icon = Icons.Default.ConfirmationNumber,
+                            modifier = Modifier.padding(bottom = padding.calculateBottomPadding()),
+                        )
+                        TicketContentKind.CONTENT -> LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(
+                                start = MaterialTheme.spacing.space16,
+                                end = MaterialTheme.spacing.space16,
+                                top = MaterialTheme.spacing.space8,
+                                bottom = padding.calculateBottomPadding() + MaterialTheme.spacing.space16,
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.space16),
+                        ) {
+                            items(state.visibleTickets, key = { it.id }) { ticket ->
+                                TicketCard(
+                                    eventTitle = ticket.eventTitle,
+                                    ticketTypeName = ticket.ticketTypeName,
+                                    dateText = ticket.dateText,
+                                    cityText = ticket.cityText,
+                                    venueText = ticket.venueText,
+                                    qrCodeContent = ticket.qrCodeContent,
+                                    isEnded = tab == TicketTab.ENDED,
+                                    onViewTicketClick = { selectedTicket = ticket },
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
     }
+
+    selectedTicket?.let { ticket ->
+        TicketDialog(
+            eventTitle = ticket.eventTitle,
+            cityText = ticket.cityText,
+            venueText = ticket.venueText,
+            dateTimeText = ticket.dateText,
+            quantityText = ticket.ticketTypeName,
+            qrCodeContent = ticket.qrCodeContent,
+            onDismiss = { selectedTicket = null },
+        )
+    }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TicketTabRow(
     selectedTab: TicketTab,
     onTabSelected: (TicketTab) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    TabRow(selectedTabIndex = selectedTab.ordinal) {
-        TicketTab.entries.forEach { tab ->
-            Tab(
+    SingleChoiceSegmentedButtonRow(modifier = modifier.fillMaxWidth()) {
+        TicketTab.entries.forEachIndexed { index, tab ->
+            SegmentedButton(
                 selected = tab == selectedTab,
                 onClick = { onTabSelected(tab) },
-                text = { Text(tab.label) },
+                shape = SegmentedButtonDefaults.itemShape(index = index, count = TicketTab.entries.size),
+                colors = SegmentedButtonDefaults.colors(
+                    activeContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
+                    activeContentColor = MaterialTheme.colorScheme.primary,
+                ),
+                label = { Text(tab.label) },
             )
         }
     }
 }
+
+/** Só para o [Crossfade] entre estados — puramente de apresentação, não existe na ViewModel. */
+private enum class TicketContentKind { LOADING, ERROR, EMPTY, CONTENT }
+
+private val TicketUiState.contentKind: TicketContentKind
+    get() = when {
+        isLoading -> TicketContentKind.LOADING
+        errorMessage != null -> TicketContentKind.ERROR
+        isEmpty -> TicketContentKind.EMPTY
+        else -> TicketContentKind.CONTENT
+    }
 
 private val TicketTab.emptyTitle: String
     get() = when (this) {
