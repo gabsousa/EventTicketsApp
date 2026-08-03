@@ -48,9 +48,9 @@ class LoginViewModelTest {
         val analytics = mockk<AnalyticsTracker>(relaxed = true)
         val viewModel = viewModel(FailingAuthRepository(AppError.InvalidCredentials), analytics)
 
-        viewModel.onEvent(LoginEvent.EmailChanged("user@email.com"))
-        viewModel.onEvent(LoginEvent.PasswordChanged("wrong"))
-        viewModel.onEvent(LoginEvent.LoginClicked)
+        viewModel.onEmailChanged("user@email.com")
+        viewModel.onPasswordChanged("wrong")
+        viewModel.onLoginClicked()
         advanceUntilIdle()
 
         val state = viewModel.uiState.value
@@ -67,9 +67,9 @@ class LoginViewModelTest {
         val viewModel = viewModel(SucceedingAuthRepository(user), analytics)
 
         viewModel.effects.test {
-            viewModel.onEvent(LoginEvent.EmailChanged("user@email.com"))
-            viewModel.onEvent(LoginEvent.PasswordChanged("123456"))
-            viewModel.onEvent(LoginEvent.LoginClicked)
+            viewModel.onEmailChanged("user@email.com")
+            viewModel.onPasswordChanged("123456")
+            viewModel.onLoginClicked()
             advanceUntilIdle()
 
             assertEquals(LoginEffect.NavigateToHome, awaitItem())
@@ -83,13 +83,13 @@ class LoginViewModelTest {
         val repository = ControllableAuthRepository()
         val viewModel = viewModel(repository)
 
-        viewModel.onEvent(LoginEvent.EmailChanged("user@email.com"))
-        viewModel.onEvent(LoginEvent.PasswordChanged("123456"))
-        viewModel.onEvent(LoginEvent.LoginClicked)
+        viewModel.onEmailChanged("user@email.com")
+        viewModel.onPasswordChanged("123456")
+        viewModel.onLoginClicked()
         assertEquals(true, viewModel.uiState.value.isLoading)
         assertEquals(1, repository.loginCount)
 
-        viewModel.onEvent(LoginEvent.LoginClicked)
+        viewModel.onLoginClicked()
         assertEquals(1, repository.loginCount) // ignorado: canSubmit é falso durante o loading
 
         repository.resultChannel.send(Resource.Success(User("u1", "Alice", "user@email.com")))
@@ -102,7 +102,7 @@ class LoginViewModelTest {
         val viewModel = viewModel(FakeAuthRepository())
 
         viewModel.effects.test {
-            viewModel.onEvent(LoginEvent.RegisterClicked)
+            viewModel.onRegisterClicked()
             assertEquals(LoginEffect.NavigateToRegister, awaitItem())
         }
     }
@@ -110,13 +110,13 @@ class LoginViewModelTest {
     @Test
     fun `errorDismissed_shouldClearErrorMessage`() = runTest {
         val viewModel = viewModel(FailingAuthRepository(AppError.InvalidCredentials))
-        viewModel.onEvent(LoginEvent.EmailChanged("user@email.com"))
-        viewModel.onEvent(LoginEvent.PasswordChanged("wrong"))
-        viewModel.onEvent(LoginEvent.LoginClicked)
+        viewModel.onEmailChanged("user@email.com")
+        viewModel.onPasswordChanged("wrong")
+        viewModel.onLoginClicked()
         advanceUntilIdle()
         assertTrue(viewModel.uiState.value.errorMessage != null)
 
-        viewModel.onEvent(LoginEvent.ErrorDismissed)
+        viewModel.onErrorDismissed()
 
         assertNull(viewModel.uiState.value.errorMessage)
     }

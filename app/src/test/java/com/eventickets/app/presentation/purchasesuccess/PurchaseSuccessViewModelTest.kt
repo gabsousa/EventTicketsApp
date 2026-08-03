@@ -31,7 +31,7 @@ class PurchaseSuccessViewModelTest {
         val viewModel = PurchaseSuccessViewModel(mockk(relaxed = true))
 
         viewModel.effects.test {
-            viewModel.onEvent(PurchaseSuccessEvent.ViewTicketsClicked)
+            viewModel.onViewTicketsClicked()
             assertEquals(PurchaseSuccessEffect.OpenTickets, awaitItem())
         }
     }

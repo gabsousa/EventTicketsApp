@@ -83,7 +83,7 @@ class ProfileViewModelTest {
         val loadsBeforeRetry = repository.getCurrentUserCount
 
         viewModel.effects.test {
-            viewModel.onEvent(ProfileEvent.Retry)
+            viewModel.onRetry()
             assertEquals(ProfileEffect.NavigateToLogin, awaitItem())
         }
         assertEquals(loadsBeforeRetry, repository.getCurrentUserCount) // não recarregou
@@ -96,11 +96,11 @@ class ProfileViewModelTest {
         val repository = CountingAuthRepository(currentUser = Resource.Success(user))
         val viewModel = viewModel(repository, analytics)
         advanceUntilIdle()
-        viewModel.onEvent(ProfileEvent.LogoutClicked)
+        viewModel.onLogoutClicked()
         assertEquals(true, viewModel.uiState.value.showLogoutDialog)
 
         viewModel.effects.test {
-            viewModel.onEvent(ProfileEvent.LogoutConfirmed)
+            viewModel.onLogoutConfirmed()
             assertEquals(ProfileEffect.NavigateToLogin, awaitItem())
         }
         assertEquals(1, repository.logoutCount)
@@ -114,9 +114,9 @@ class ProfileViewModelTest {
         val repository = CountingAuthRepository(currentUser = Resource.Success(user))
         val viewModel = viewModel(repository)
         advanceUntilIdle()
-        viewModel.onEvent(ProfileEvent.LogoutClicked)
+        viewModel.onLogoutClicked()
 
-        viewModel.onEvent(ProfileEvent.LogoutDismissed)
+        viewModel.onLogoutDismissed()
 
         assertEquals(false, viewModel.uiState.value.showLogoutDialog)
         assertEquals(0, repository.logoutCount)

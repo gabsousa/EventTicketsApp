@@ -113,8 +113,8 @@ class HomeViewModelTest {
         // A construção da própria ViewModel já dispara um load() inicial (índice 0), que fica
         // suspenso aguardando resposta. O 1º Retry cancela esse load inicial e dispara o de
         // índice 1; o 2º Retry cancela o de índice 1 e dispara o de índice 2 (o único "vivo").
-        viewModel.onEvent(HomeEvent.Retry)
-        viewModel.onEvent(HomeEvent.Retry)
+        viewModel.onRetry()
+        viewModel.onRetry()
         assertEquals(3, repository.featuredCalls.size)
 
         // Resposta do load cancelado pelo 2º Retry não deveria ter receptor.
@@ -154,7 +154,7 @@ class HomeViewModelTest {
         val viewModel = viewModel(StaticEventRepository(), analytics)
 
         viewModel.effects.test {
-            viewModel.onEvent(HomeEvent.EventClicked("e1"))
+            viewModel.onEventClicked("e1")
             assertEquals(HomeEffect.OpenEventDetails("e1"), awaitItem())
         }
         verify { analytics.logSelectEvent("e1") }
@@ -165,7 +165,7 @@ class HomeViewModelTest {
         val viewModel = viewModel(StaticEventRepository())
 
         viewModel.effects.test {
-            viewModel.onEvent(HomeEvent.CityClicked)
+            viewModel.onCityClicked()
             assertEquals(HomeEffect.OpenCityPicker, awaitItem())
         }
     }

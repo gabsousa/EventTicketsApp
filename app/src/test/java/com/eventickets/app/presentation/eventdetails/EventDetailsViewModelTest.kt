@@ -103,7 +103,7 @@ class EventDetailsViewModelTest {
         val viewModel = viewModel(FakeEventRepository(Resource.Success(details())))
         advanceUntilIdle()
 
-        repeat(3) { viewModel.onEvent(EventDetailsEvent.IncrementTicket("tt1")) } // maxPerOrder = 2
+        repeat(3) { viewModel.onIncrementTicket("tt1") } // maxPerOrder = 2
 
         assertEquals(2, viewModel.uiState.value.ticketRows.first().quantity)
         assertEquals(2, viewModel.uiState.value.totalItems)
@@ -114,7 +114,7 @@ class EventDetailsViewModelTest {
         val viewModel = viewModel(FakeEventRepository(Resource.Success(details())))
         advanceUntilIdle()
 
-        viewModel.onEvent(EventDetailsEvent.DecrementTicket("tt1"))
+        viewModel.onDecrementTicket("tt1")
 
         assertEquals(0, viewModel.uiState.value.ticketRows.first().quantity)
     }
@@ -125,7 +125,7 @@ class EventDetailsViewModelTest {
         advanceUntilIdle()
 
         viewModel.effects.test {
-            viewModel.onEvent(EventDetailsEvent.CheckoutClicked)
+            viewModel.onCheckoutClicked()
             expectNoEvents()
         }
     }
@@ -135,10 +135,10 @@ class EventDetailsViewModelTest {
         val checkoutRepository = CheckoutRepositoryImpl()
         val viewModel = viewModel(FakeEventRepository(Resource.Success(details())), checkoutRepository)
         advanceUntilIdle()
-        viewModel.onEvent(EventDetailsEvent.IncrementTicket("tt1"))
+        viewModel.onIncrementTicket("tt1")
 
         viewModel.effects.test {
-            viewModel.onEvent(EventDetailsEvent.CheckoutClicked)
+            viewModel.onCheckoutClicked()
             assertEquals(EventDetailsEffect.OpenPayment, awaitItem())
         }
         assertEquals("e1", checkoutRepository.currentCart()?.eventId)
@@ -151,7 +151,7 @@ class EventDetailsViewModelTest {
         advanceUntilIdle()
 
         viewModel.effects.test {
-            viewModel.onEvent(EventDetailsEvent.BackClicked)
+            viewModel.onBackClicked()
             assertEquals(EventDetailsEffect.NavigateBack, awaitItem())
         }
     }

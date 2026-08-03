@@ -28,9 +28,9 @@ class RegisterViewModelTest {
         RegisterViewModel(register = RegisterUseCase(repository), analytics = analytics)
 
     private fun fillValidForm(viewModel: RegisterViewModel) {
-        viewModel.onEvent(RegisterEvent.NameChanged("Alice"))
-        viewModel.onEvent(RegisterEvent.EmailChanged("user@email.com"))
-        viewModel.onEvent(RegisterEvent.PasswordChanged("123456"))
+        viewModel.onNameChanged("Alice")
+        viewModel.onEmailChanged("user@email.com")
+        viewModel.onPasswordChanged("123456")
     }
 
     @Test
@@ -41,7 +41,7 @@ class RegisterViewModelTest {
 
         viewModel.effects.test {
             fillValidForm(viewModel)
-            viewModel.onEvent(RegisterEvent.RegisterClicked)
+            viewModel.onRegisterClicked()
             advanceUntilIdle()
 
             assertEquals(RegisterEffect.NavigateToHome, awaitItem())
@@ -55,7 +55,7 @@ class RegisterViewModelTest {
         val viewModel = viewModel(FailingAuthRepository(AppError.EmailAlreadyInUse), analytics)
 
         fillValidForm(viewModel)
-        viewModel.onEvent(RegisterEvent.RegisterClicked)
+        viewModel.onRegisterClicked()
         advanceUntilIdle()
 
         assertTrue(viewModel.uiState.value.errorMessage != null)
@@ -69,7 +69,7 @@ class RegisterViewModelTest {
         val viewModel = viewModel(FailingAuthRepository(AppError.WeakPassword))
 
         viewModel.effects.test {
-            viewModel.onEvent(RegisterEvent.BackClicked)
+            viewModel.onBackClicked()
             assertEquals(RegisterEffect.NavigateBack, awaitItem())
         }
     }
@@ -80,11 +80,11 @@ class RegisterViewModelTest {
         val viewModel = viewModel(repository)
 
         fillValidForm(viewModel)
-        viewModel.onEvent(RegisterEvent.RegisterClicked)
+        viewModel.onRegisterClicked()
         assertEquals(true, viewModel.uiState.value.isLoading)
 
         viewModel.effects.test {
-            viewModel.onEvent(RegisterEvent.BackClicked)
+            viewModel.onBackClicked()
             expectNoEvents()
         }
 

@@ -64,7 +64,7 @@ class CityPickerViewModelTest {
         advanceUntilIdle()
         val callsAfterLoad = repository.getCitiesCount
 
-        viewModel.onEvent(CityPickerEvent.QueryChanged("rio"))
+        viewModel.onQueryChanged("rio")
 
         assertEquals(listOf("rj"), viewModel.uiState.value.cities.map { it.id })
         assertEquals(callsAfterLoad, repository.getCitiesCount) // filtro é local, sem nova chamada
@@ -78,7 +78,7 @@ class CityPickerViewModelTest {
         advanceUntilIdle()
 
         viewModel.effects.test {
-            viewModel.onEvent(CityPickerEvent.CitySelected("sp"))
+            viewModel.onCitySelected("sp")
             assertEquals(CityPickerEffect.NavigateBack, awaitItem())
         }
         assertEquals(saoPaulo, repository.lastSelected)
@@ -92,7 +92,7 @@ class CityPickerViewModelTest {
         advanceUntilIdle()
 
         viewModel.effects.test {
-            viewModel.onEvent(CityPickerEvent.AllPlacesSelected)
+            viewModel.onAllPlacesSelected()
             assertEquals(CityPickerEffect.NavigateBack, awaitItem())
         }
         assertEquals(null, repository.lastSelected)
@@ -104,7 +104,7 @@ class CityPickerViewModelTest {
         advanceUntilIdle()
 
         viewModel.effects.test {
-            viewModel.onEvent(CityPickerEvent.BackClicked)
+            viewModel.onBackClicked()
             assertEquals(CityPickerEffect.NavigateBack, awaitItem())
         }
     }

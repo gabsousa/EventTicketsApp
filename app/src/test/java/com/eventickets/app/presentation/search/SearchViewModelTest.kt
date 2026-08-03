@@ -56,8 +56,8 @@ class SearchViewModelTest {
         assertEquals(1, repo.calls.size)
 
         // Retry chama runSearch diretamente (sem esperar debounce) — deve CANCELAR a 1ª busca.
-        viewModel.onEvent(SearchEvent.QueryChanged("rock"))
-        viewModel.onEvent(SearchEvent.Retry)
+        viewModel.onQueryChanged("rock")
+        viewModel.onRetry()
         assertEquals(2, repo.calls.size)
 
         // A 1ª chamada foi cancelada: seu canal não tem mais ninguém recebendo.

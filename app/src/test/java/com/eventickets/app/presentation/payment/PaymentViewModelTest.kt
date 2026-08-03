@@ -87,13 +87,13 @@ class PaymentViewModelTest {
         advanceUntilIdle() // garante que o comprador (usuário autenticado) já foi carregado
 
         // Primeiro clique: dispara a corrotina, que fica suspensa aguardando o gateway.
-        viewModel.onEvent(PaymentEvent.PayClicked)
+        viewModel.onPayClicked()
         assertEquals(PaymentStatus.Loading, viewModel.uiState.value.status)
         assertEquals(1, gateway.chargeCount)
 
         // Cliques repetidos enquanto ainda está em "Loading" — devem ser ignorados.
-        viewModel.onEvent(PaymentEvent.PayClicked)
-        viewModel.onEvent(PaymentEvent.PayClicked)
+        viewModel.onPayClicked()
+        viewModel.onPayClicked()
         assertEquals(1, gateway.chargeCount)
 
         // Libera o resultado do gateway e conclui o pagamento.
@@ -113,7 +113,7 @@ class PaymentViewModelTest {
         val viewModel = viewModel(gateway, checkoutRepository)
         advanceUntilIdle()
 
-        viewModel.onEvent(PaymentEvent.PayClicked)
+        viewModel.onPayClicked()
         gateway.resultChannel.send(Resource.Failure(AppError.PaymentDeclined("saldo insuficiente")))
         advanceUntilIdle()
 
@@ -121,7 +121,7 @@ class PaymentViewModelTest {
         assertEquals(true, viewModel.uiState.value.status is PaymentStatus.Failure)
 
         // Uma nova tentativa, após a falha, é uma cobrança legítima (não é duplicidade).
-        viewModel.onEvent(PaymentEvent.PayClicked)
+        viewModel.onPayClicked()
         assertEquals(2, gateway.chargeCount)
     }
 

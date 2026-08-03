@@ -110,10 +110,10 @@ class TicketViewModelTest {
         val viewModel = viewModel(repository, analytics = analytics)
         advanceUntilIdle()
 
-        viewModel.onEvent(TicketEvent.CancelClicked("p1"))
+        viewModel.onCancelClicked("p1")
         assertEquals("p1", viewModel.uiState.value.ticketPendingCancelId)
 
-        viewModel.onEvent(TicketEvent.CancelConfirmed)
+        viewModel.onCancelConfirmed()
         advanceUntilIdle()
 
         assertEquals(null, viewModel.uiState.value.ticketPendingCancelId)
@@ -129,10 +129,10 @@ class TicketViewModelTest {
         )
         val viewModel = viewModel(repository)
         advanceUntilIdle()
-        viewModel.onEvent(TicketEvent.CancelClicked("p1"))
+        viewModel.onCancelClicked("p1")
 
         viewModel.effects.test {
-            viewModel.onEvent(TicketEvent.CancelConfirmed)
+            viewModel.onCancelConfirmed()
             val effect = awaitItem()
             assertTrue(effect is TicketEffect.ShowCancelError)
         }
@@ -143,9 +143,9 @@ class TicketViewModelTest {
         val repository = FakePurchaseRepository(flowOf(listOf(purchase("p1"))))
         val viewModel = viewModel(repository)
         advanceUntilIdle()
-        viewModel.onEvent(TicketEvent.CancelClicked("p1"))
+        viewModel.onCancelClicked("p1")
 
-        viewModel.onEvent(TicketEvent.CancelDismissed)
+        viewModel.onCancelDismissed()
 
         assertEquals(null, viewModel.uiState.value.ticketPendingCancelId)
         assertEquals(0, repository.cancelCount)
@@ -157,7 +157,7 @@ class TicketViewModelTest {
         val viewModel = viewModel(FakePurchaseRepository(flowOf(purchases)))
         advanceUntilIdle()
 
-        viewModel.onEvent(TicketEvent.TabSelected(TicketTab.CANCELLED))
+        viewModel.onTabSelected(TicketTab.CANCELLED)
 
         assertEquals(listOf("p2"), viewModel.uiState.value.visibleTickets.map { it.id })
     }
