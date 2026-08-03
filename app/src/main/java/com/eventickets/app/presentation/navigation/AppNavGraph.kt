@@ -76,6 +76,7 @@ fun AppNavGraph(
     sessionManager: SessionManager = koinInject(),
 ) {
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
+    val bottomNavItems = bottomNavItems()
     val showBottomBar = bottomNavItems.any { it.route == currentRoute }
     val lastPopAtMs = remember { LongArray(1) }
     var wasAuthenticated by remember { mutableStateOf<Boolean?>(null) }

@@ -55,14 +55,20 @@ class ProfileViewModel(
 
     private fun loadUser() {
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null, sessionExpired = false)
+            // Mantém o `errorMessage` anterior durante o retry (só o sucesso ou uma nova falha
+            // o substitui) para a tela continuar mostrando o ErrorView com o botão em loading.
+            _uiState.value = _uiState.value.copy(isLoading = true)
             when (val result = getCurrentUser()) {
                 is Resource.Success -> {
                     val user = result.data
                     if (user == null) {
                         emit(ProfileEffect.NavigateToLogin)
                     } else {
-                        _uiState.value = _uiState.value.copy(isLoading = false, errorMessage = null).withUser(user)
+                        _uiState.value = _uiState.value.copy(
+                            isLoading = false,
+                            errorMessage = null,
+                            sessionExpired = false,
+                        ).withUser(user)
                     }
                 }
                 is Resource.Failure -> _uiState.value = _uiState.value.copy(

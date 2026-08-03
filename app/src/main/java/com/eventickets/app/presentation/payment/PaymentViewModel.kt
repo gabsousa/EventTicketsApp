@@ -86,7 +86,13 @@ class PaymentViewModel(
     }
 
     private fun loadBuyer() {
-        _uiState.value = _uiState.value.copy(buyer = BuyerStatus.Loading)
+        // Retry a partir de um erro: mantém a mensagem anterior e só liga `isRetrying`, para a
+        // tela continuar mostrando o ErrorView com o botão em loading em vez de trocar para o
+        // skeleton. Só o primeiro carregamento (sem erro prévio) usa o estado Loading puro.
+        val current = _uiState.value.buyer
+        _uiState.value = _uiState.value.copy(
+            buyer = if (current is BuyerStatus.Error) current.copy(isRetrying = true) else BuyerStatus.Loading,
+        )
         viewModelScope.launch {
             when (val result = getCurrentUser()) {
                 is Resource.Success -> {

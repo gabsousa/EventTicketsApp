@@ -2,9 +2,11 @@ package com.eventickets.app.presentation.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.eventickets.app.core.result.AppError
 import com.eventickets.app.core.result.Resource
 import com.eventickets.app.core.ui.toUiText
 import com.eventickets.app.domain.analytics.AnalyticsTracker
+import com.eventickets.app.domain.connectivity.NetworkMonitor
 import com.eventickets.app.domain.model.City
 import com.eventickets.app.domain.usecase.GetEventsByCityUseCase
 import com.eventickets.app.domain.usecase.GetFeaturedEventsUseCase
@@ -26,6 +28,7 @@ class HomeViewModel(
     private val getFeaturedEvents: GetFeaturedEventsUseCase,
     private val getEventsByCity: GetEventsByCityUseCase,
     private val observeSelectedCity: ObserveSelectedCityUseCase,
+    private val networkMonitor: NetworkMonitor,
     private val analytics: AnalyticsTracker,
 ) : ViewModel() {
 
@@ -46,6 +49,7 @@ class HomeViewModel(
     init {
         analytics.logOpenHome()
         observeCity()
+        observeConnectivity()
     }
 
     /** Ponto único de entrada de intenções da UI. */
@@ -78,7 +82,10 @@ class HomeViewModel(
     private fun load() {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
+            // Mantém o `errorMessage` anterior durante o retry (só o sucesso ou uma nova falha
+            // o substitui) para a tela continuar mostrando o ErrorView com o botão em loading,
+            // em vez de trocar para o skeleton — dá feedback visível de que o clique teve efeito.
+            _uiState.value = _uiState.value.copy(isLoading = true)
 
             val cityId = selectedCity?.id
             val featuredResult = getFeaturedEvents(cityId)
@@ -106,6 +113,34 @@ class HomeViewModel(
         _uiState.value = _uiState.value.copy(
             isLoading = false,
             errorMessage = failure.error.toUiText(),
+        )
+    }
+
+    /**
+     * A internet cair enquanto o usuário está parado na Home, olhando eventos já carregados,
+     * não dispara nenhuma chamada de rede sozinha — sem observar a conectividade, os eventos
+     * (em memória, possivelmente já desatualizados) continuariam na tela indefinidamente, dando
+     * a falsa impressão de que ainda são válidos. Assim que a conexão cai, cancela um load em
+     * andamento e troca para o ErrorView na hora, sem esperar a próxima ação do usuário.
+     */
+    private fun observeConnectivity() {
+        viewModelScope.launch {
+            networkMonitor.observe().collect { connected ->
+                if (!connected) handleDisconnected()
+            }
+        }
+    }
+
+    private fun handleDisconnected() {
+        val current = _uiState.value
+        if (current.featured.isEmpty() && current.events.isEmpty() && current.errorMessage == null) return
+
+        loadJob?.cancel()
+        _uiState.value = current.copy(
+            isLoading = false,
+            featured = emptyList(),
+            events = emptyList(),
+            errorMessage = AppError.Network.toUiText(),
         )
     }
 

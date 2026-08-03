@@ -1,6 +1,8 @@
 package com.eventickets.app.core.ui
 
-private const val ALL_CITIES_LABEL = "Todos os lugares"
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.eventickets.app.R
 
 /**
  * Rótulo padrão exibido no
@@ -8,4 +10,6 @@ private const val ALL_CITIES_LABEL = "Todos os lugares"
  * cidade selecionada ou o texto de "sem filtro". Centralizado aqui porque Home, Search e
  * Tickets precisavam exatamente da mesma regra — evita três cópias do mesmo fallback.
  */
-fun cityLabel(selectedCityName: String?): String = selectedCityName ?: ALL_CITIES_LABEL
+@Composable
+fun cityLabel(selectedCityName: String?): String =
+    selectedCityName ?: stringResource(R.string.all_places)

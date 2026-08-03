@@ -34,9 +34,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.eventickets.app.R
 import com.eventickets.app.core.designsystem.theme.CardImageTopShape
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
 import com.eventickets.app.core.designsystem.theme.spacing
@@ -86,13 +88,16 @@ fun TicketCard(
             ),
         )
     }
+    val cardDescription = stringResource(R.string.content_desc_ticket_for_event, eventTitle, ticketTypeName)
+    val cancelledLabel = stringResource(R.string.ticket_cancelled_label)
+    val purchasedLabel = stringResource(R.string.ticket_purchased_state)
 
     Card(
         modifier = modifier
             .fillMaxWidth()
             .semantics {
-                contentDescription = "Ingresso para $eventTitle, $ticketTypeName"
-                stateDescription = if (isCancelled) "Ingresso cancelado" else "Ingresso comprado"
+                contentDescription = cardDescription
+                stateDescription = if (isCancelled) cancelledLabel else purchasedLabel
             },
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -115,7 +120,7 @@ fun TicketCard(
                 )
                 if (isCancelled) {
                     Text(
-                        text = "CANCELADO",
+                        text = stringResource(R.string.ticket_cancelled_badge_caps),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.surface,
                         modifier = Modifier
@@ -182,12 +187,12 @@ fun TicketCard(
                 if (isCancelled) {
                     Icon(
                         imageVector = Icons.Default.EventBusy,
-                        contentDescription = "Ingresso cancelado",
+                        contentDescription = cancelledLabel,
                         tint = contentColor,
                         modifier = Modifier.padding(bottom = MaterialTheme.spacing.space4),
                     )
                     Text(
-                        text = "Ingresso cancelado",
+                        text = cancelledLabel,
                         style = MaterialTheme.typography.labelLarge,
                         color = contentColor,
                     )
@@ -195,7 +200,7 @@ fun TicketCard(
                     // Placeholder do QR. Em produção, renderize um bitmap a partir de qrCodeContent.
                     Icon(
                         imageVector = Icons.Default.QrCode2,
-                        contentDescription = "QR Code do ingresso para $eventTitle",
+                        contentDescription = stringResource(R.string.content_desc_qr_for_event, eventTitle),
                         tint = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier
                             .size(56.dp)
@@ -209,10 +214,10 @@ fun TicketCard(
                 }
 
                 SecondaryButton(
-                    text = "Visualizar ingresso",
+                    text = stringResource(R.string.action_view_ticket_card),
                     onClick = onViewTicketClick,
                     icon = Icons.Default.QrCode2,
-                    accessibilityLabel = "Visualizar ingresso de $eventTitle",
+                    accessibilityLabel = stringResource(R.string.content_desc_view_ticket_for, eventTitle),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = MaterialTheme.spacing.space16),
@@ -220,11 +225,11 @@ fun TicketCard(
 
                 if (!isCancelled && onCancelClick != null) {
                     SecondaryButton(
-                        text = "Cancelar ingresso",
+                        text = stringResource(R.string.action_cancel_ticket),
                         onClick = onCancelClick,
                         icon = Icons.Default.Cancel,
                         loading = isCancelling,
-                        accessibilityLabel = "Cancelar ingresso de $eventTitle",
+                        accessibilityLabel = stringResource(R.string.content_desc_cancel_ticket_for, eventTitle),
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = MaterialTheme.spacing.space8),

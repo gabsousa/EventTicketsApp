@@ -1,6 +1,8 @@
 package com.eventickets.app.core.ui
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -12,6 +14,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import com.eventickets.app.R
 
 fun Modifier.accessibleButton(
     label: String,
@@ -34,15 +37,20 @@ fun Modifier.accessibleStatus(
     stateDescription = description
 }
 
+@Composable
 fun Modifier.accessibleSelection(
     label: String,
     isSelected: Boolean,
     roleValue: Role = Role.Tab,
-): Modifier = semantics(mergeDescendants = true) {
-    role = roleValue
-    contentDescription = label
-    selected = isSelected
-    stateDescription = if (isSelected) "Selecionado" else "Não selecionado"
+): Modifier {
+    val selectedLabel = stringResource(R.string.state_selected)
+    val notSelectedLabel = stringResource(R.string.state_not_selected)
+    return semantics(mergeDescendants = true) {
+        role = roleValue
+        contentDescription = label
+        selected = isSelected
+        stateDescription = if (isSelected) selectedLabel else notSelectedLabel
+    }
 }
 
 /** Marca o nó como cabeçalho, permitindo navegação por cabeçalhos no TalkBack. */

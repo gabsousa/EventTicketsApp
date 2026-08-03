@@ -32,12 +32,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.eventickets.app.R
 import com.eventickets.app.core.designsystem.component.AppSearchBar
 import com.eventickets.app.core.designsystem.component.EmptyState
 import com.eventickets.app.core.designsystem.component.ErrorView
@@ -46,6 +48,8 @@ import com.eventickets.app.core.designsystem.component.EventListSkeleton
 import com.eventickets.app.core.designsystem.component.FilterHeader
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
 import com.eventickets.app.core.designsystem.theme.spacing
+import com.eventickets.app.core.ui.rememberSticky
+import com.eventickets.app.core.ui.toErrorAnimationRes
 import com.eventickets.app.presentation.model.EventUi
 import org.koin.androidx.compose.koinViewModel
 
@@ -114,13 +118,20 @@ fun SearchScreen(
         Crossfade(targetState = state.contentKind, label = "search-content") { kind ->
             when (kind) {
                 SearchContentKind.LOADING -> EventListSkeleton()
-                SearchContentKind.ERROR -> ErrorView(
-                    message = state.errorMessage?.asString().orEmpty(),
-                    onRetry = { onEvent(SearchEvent.Retry) },
-                )
+                SearchContentKind.ERROR -> {
+                    // Segura a última mensagem/ícone não nulos durante o fade-out do Crossfade
+                    // — ver comentário equivalente em HomeScreen.
+                    val errorMessage = rememberSticky(state.errorMessage)
+                    ErrorView(
+                        message = errorMessage?.asString().orEmpty(),
+                        onRetry = { onEvent(SearchEvent.Retry) },
+                        animationRes = errorMessage.toErrorAnimationRes(),
+                        retryLoading = state.isLoading,
+                    )
+                }
                 SearchContentKind.EMPTY -> EmptyState(
-                    title = "Nenhum resultado",
-                    subtitle = "Tente outros termos de busca",
+                    title = stringResource(R.string.search_empty_title),
+                    subtitle = stringResource(R.string.search_empty_subtitle),
                 )
                 SearchContentKind.RESULTS -> SearchResults(state = state, onEvent = onEvent)
             }
@@ -133,8 +144,8 @@ private enum class SearchContentKind { LOADING, ERROR, EMPTY, RESULTS }
 
 private val SearchUiState.contentKind: SearchContentKind
     get() = when {
-        isLoading -> SearchContentKind.LOADING
         errorMessage != null -> SearchContentKind.ERROR
+        isLoading -> SearchContentKind.LOADING
         showEmpty -> SearchContentKind.EMPTY
         else -> SearchContentKind.RESULTS
     }
@@ -146,6 +157,8 @@ private fun SortButton(
     onSelected: (SortOrder) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
+    val expandedLabel = stringResource(R.string.content_desc_sort_expanded)
+    val collapsedLabel = stringResource(R.string.content_desc_sort_collapsed)
 
     Box {
         IconButton(
@@ -153,7 +166,11 @@ private fun SortButton(
             modifier = Modifier
                 .size(56.dp)
                 .semantics {
-                    stateDescription = if (expanded) "Expandido" else "Recolhido"
+                    stateDescription = if (expanded) {
+                        expandedLabel
+                    } else {
+                        collapsedLabel
+                    }
                 },
             colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.primary),
         ) {
@@ -168,7 +185,10 @@ private fun SortButton(
                     ),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = "Ordenar resultados (${selected.label})")
+                Icon(
+                    Icons.AutoMirrored.Filled.Sort,
+                    contentDescription = stringResource(R.string.content_desc_sort_results, selected.label),
+                )
             }
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {

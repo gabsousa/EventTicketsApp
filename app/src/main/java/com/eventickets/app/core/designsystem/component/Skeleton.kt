@@ -22,9 +22,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.eventickets.app.R
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
 import com.eventickets.app.core.designsystem.theme.spacing
 import com.eventickets.app.core.ui.accessibleStatus
@@ -139,7 +141,7 @@ fun EventListSkeleton(
     SkeletonList(
         modifier = modifier
             .padding(MaterialTheme.spacing.space16)
-            .accessibleStatus("Carregando eventos"),
+            .accessibleStatus(stringResource(R.string.content_desc_loading_events)),
         itemCount = itemCount,
     ) {
         SkeletonCard(lineCount = 3)
@@ -155,7 +157,7 @@ fun HomeSkeleton(modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .padding(MaterialTheme.spacing.space16)
-            .accessibleStatus("Carregando eventos em destaque"),
+            .accessibleStatus(stringResource(R.string.content_desc_loading_featured_events)),
     ) {
         SkeletonBanner()
         Spacer(modifier = Modifier.height(MaterialTheme.spacing.space24))
@@ -187,7 +189,7 @@ fun CityPickerSkeleton(
     SkeletonList(
         modifier = modifier
             .padding(MaterialTheme.spacing.space16)
-            .accessibleStatus("Carregando cidades"),
+            .accessibleStatus(stringResource(R.string.content_desc_loading_cities)),
         itemCount = itemCount,
     ) {
         SkeletonBox(
@@ -208,7 +210,7 @@ fun EventDetailsSkeleton(modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .accessibleStatus("Carregando detalhes do evento"),
+            .accessibleStatus(stringResource(R.string.content_desc_loading_event_details)),
     ) {
         SkeletonBanner(height = 220.dp)
         Column(Modifier.padding(MaterialTheme.spacing.space16)) {
@@ -249,7 +251,7 @@ fun ProfileSkeleton(modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxWidth()
             .padding(MaterialTheme.spacing.space24)
-            .accessibleStatus("Carregando perfil"),
+            .accessibleStatus(stringResource(R.string.content_desc_loading_profile)),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         SkeletonBox(

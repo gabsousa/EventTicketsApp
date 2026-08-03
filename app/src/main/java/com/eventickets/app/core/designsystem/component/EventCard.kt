@@ -18,10 +18,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.eventickets.app.R
 import com.eventickets.app.core.designsystem.theme.CardImageTopShape
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
 import com.eventickets.app.core.designsystem.theme.spacing
@@ -53,7 +55,7 @@ fun EventCard(
         modifier = modifier
             .fillMaxWidth()
             .accessibleButton(
-                label = "Abrir evento $title",
+                label = stringResource(R.string.content_desc_open_event, title),
             ),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -109,9 +111,9 @@ fun EventCard(
                     modifier = Modifier.padding(top = MaterialTheme.spacing.space12),
                 )
                 PrimaryButton(
-                    text = "Comprar",
+                    text = stringResource(R.string.action_buy),
                     onClick = onBuyClick,
-                    accessibilityLabel = "Comprar ingresso para $title",
+                    accessibilityLabel = stringResource(R.string.content_desc_buy_ticket_for, title),
                     // O card inteiro já é uma accessibleButton com a mesma ação (ver doc do
                     // composable); este botão é só um atalho visual, então é removido da
                     // árvore de acessibilidade para não duplicar o foco do TalkBack.

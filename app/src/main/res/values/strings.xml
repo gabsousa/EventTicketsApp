@@ -17,6 +17,143 @@
     <string name="error_document_not_found">Não encontramos esse registro.</string>
     <string name="error_too_many_requests">Muitas tentativas seguidas. Aguarde um pouco antes de tentar de novo.</string>
     <string name="error_transaction_conflict">Não foi possível concluir a operação. Tente novamente.</string>
-
     <string name="error_unknown">Algo deu errado. Tente novamente.</string>
+
+    <!-- Ações e rótulos comuns, reutilizados em várias telas -->
+    <string name="action_ok">Ok</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_back">Voltar</string>
+    <string name="action_retry">Tentar novamente</string>
+    <string name="action_retry_login">Logue novamente</string>
+    <string name="state_loading">Carregando</string>
+    <string name="state_disabled">Desabilitado</string>
+    <string name="state_selected">Selecionado</string>
+    <string name="state_not_selected">Não selecionado</string>
+    <string name="content_desc_loading_content">Carregando conteúdo</string>
+    <string name="content_desc_error_prefix">Erro: %1$s</string>
+    <string name="content_desc_loading_events">Carregando eventos</string>
+    <string name="content_desc_loading_featured_events">Carregando eventos em destaque</string>
+    <string name="content_desc_loading_cities">Carregando cidades</string>
+    <string name="content_desc_loading_event_details">Carregando detalhes do evento</string>
+    <string name="content_desc_loading_profile">Carregando perfil</string>
+    <string name="label_email">E-mail</string>
+    <string name="all_places">Todos os lugares</string>
+
+    <!-- Login -->
+    <string name="login_error_title">Não foi possível entrar</string>
+    <string name="login_title">Bem-vindo</string>
+    <string name="login_subtitle">Entre na sua conta para acompanhar seus ingressos e eventos.</string>
+    <string name="label_password">Senha</string>
+    <string name="action_login">Entrar</string>
+    <string name="action_go_to_register">Ainda não tem conta? Criar conta</string>
+
+    <!-- Register -->
+    <string name="register_error_title">Não foi possível cadastrar</string>
+    <string name="register_title_topbar">Criar conta</string>
+    <string name="label_full_name">Nome completo</string>
+    <string name="password_min_length_hint">Mínimo de 6 caracteres</string>
+    <string name="action_create_account">Criar conta</string>
+
+    <!-- Home -->
+    <string name="home_empty_title">Nenhum evento por aqui</string>
+    <string name="home_empty_subtitle">Tente selecionar outra cidade</string>
+    <string name="section_featured">Em destaque</string>
+    <string name="section_upcoming_events">Próximos eventos</string>
+
+    <!-- City Picker -->
+    <string name="city_picker_title">Escolha sua cidade</string>
+    <string name="city_picker_search_placeholder">Buscar cidade</string>
+    <string name="city_picker_empty_title">Nenhuma cidade encontrada</string>
+    <string name="city_picker_empty_subtitle">Tente buscar por outro nome</string>
+
+    <!-- Event Details -->
+    <string name="section_tickets">Ingressos</string>
+    <string name="label_total">Total</string>
+    <string name="action_buy_now">Comprar Agora</string>
+
+    <!-- Payment -->
+    <string name="payment_title_topbar">Pagamento</string>
+    <string name="action_pay_cielo">Pagar com Cielo</string>
+    <string name="payment_error_title">Não foi possível concluir</string>
+    <string name="section_buyer">Comprador</string>
+    <string name="section_payment_method">Forma de pagamento</string>
+    <string name="payment_method_credit_card">Cartão de crédito</string>
+    <string name="payment_method_debit_card">Cartão de débito</string>
+    <string name="payment_method_pix">Pix</string>
+    <string name="label_installments">Parcelas</string>
+    <string name="installments_single">À vista</string>
+    <string name="order_line_summary">%1$s · %2$s cada</string>
+    <string name="processing_payment_message">Processando pagamento…</string>
+
+    <!-- Profile -->
+    <string name="logout_dialog_title">Encerrar sessão</string>
+    <string name="logout_dialog_message">Deseja realmente sair da sua conta?</string>
+    <string name="action_logout_confirm">Sair</string>
+    <string name="action_logout">Sair da sessão</string>
+    <string name="label_name">Nome</string>
+    <string name="label_created_at">Conta criada em</string>
+
+    <!-- Purchase Success -->
+    <string name="purchase_success_title">Pagamento realizado com sucesso</string>
+    <string name="purchase_success_subtitle">Seus ingressos já estão disponíveis em Meus ingressos.</string>
+    <string name="action_view_ticket">Ver ingresso</string>
+
+    <!-- Search -->
+    <string name="search_empty_title">Nenhum resultado</string>
+    <string name="search_empty_subtitle">Tente outros termos de busca</string>
+    <string name="search_placeholder">Buscar eventos</string>
+    <string name="content_desc_sort_expanded">Expandido</string>
+    <string name="content_desc_sort_collapsed">Recolhido</string>
+    <string name="content_desc_sort_results">Ordenar resultados (%1$s)</string>
+    <string name="content_desc_clear_search">Limpar busca</string>
+
+    <!-- Ticket -->
+    <string name="tab_purchased">Comprados</string>
+    <string name="tab_cancelled">Cancelados</string>
+    <string name="ticket_empty_purchased_title">Você ainda não tem ingressos comprados</string>
+    <string name="ticket_empty_purchased_subtitle">Suas compras aparecerão aqui</string>
+    <string name="ticket_empty_cancelled_title">Nenhum ingresso cancelado</string>
+    <string name="ticket_empty_cancelled_subtitle">Ingressos cancelados aparecerão aqui</string>
+    <string name="ticket_dialog_cancel_title">Cancelar ingresso</string>
+    <string name="ticket_dialog_cancel_message">Deseja realmente cancelar este ingresso? Essa ação não pode ser desfeita.</string>
+    <string name="action_cancel_ticket">Cancelar ingresso</string>
+    <string name="ticket_dialog_title">Ingresso</string>
+    <string name="action_close">Fechar</string>
+    <string name="label_city">Cidade</string>
+    <string name="label_venue">Local</string>
+    <string name="label_datetime">Data e horário</string>
+    <string name="label_quantity">Quantidade</string>
+    <string name="ticket_qr_unavailable">QR Code indisponível para este ingresso.</string>
+    <string name="ticket_qr_cancelled_notice">Este ingresso foi cancelado e não é mais válido para entrada.</string>
+    <string name="ticket_qr_present_notice">Apresente este QR Code na entrada do evento.</string>
+    <string name="ticket_cancelled_badge">Cancelado</string>
+    <string name="ticket_cancelled_badge_caps">CANCELADO</string>
+    <string name="ticket_cancelled_label">Ingresso cancelado</string>
+    <string name="ticket_purchased_state">Ingresso comprado</string>
+    <string name="action_view_ticket_card">Visualizar ingresso</string>
+    <string name="content_desc_qr_for_event">QR Code do ingresso para %1$s</string>
+    <string name="content_desc_qr_generic">QR Code do ingresso</string>
+    <string name="content_desc_loading_qr">Carregando QR Code do ingresso</string>
+    <string name="content_desc_view_ticket_for">Visualizar ingresso de %1$s</string>
+    <string name="content_desc_cancel_ticket_for">Cancelar ingresso de %1$s</string>
+    <string name="content_desc_ticket_for_event">Ingresso para %1$s, %2$s</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_search">Buscar</string>
+    <string name="nav_tickets">Ingressos</string>
+    <string name="nav_profile">Perfil</string>
+    <string name="content_desc_tab">Aba %1$s</string>
+
+    <!-- Componentes compartilhados: avatar, card de evento, banner, filtro de cidade, seletor de quantidade -->
+    <string name="content_desc_avatar">Avatar de %1$s</string>
+    <string name="action_buy">Comprar</string>
+    <string name="content_desc_open_event">Abrir evento %1$s</string>
+    <string name="content_desc_buy_ticket_for">Comprar ingresso para %1$s</string>
+    <string name="content_desc_banner_page">Banner %1$d de %2$d</string>
+    <string name="content_desc_open_featured_event">Abrir evento em destaque %1$s</string>
+    <string name="content_desc_select_city">Selecionar cidade. Atual: %1$s</string>
+    <string name="content_desc_remove_ticket">Remover um ingresso</string>
+    <string name="content_desc_add_ticket">Adicionar um ingresso</string>
+    <string name="content_desc_selected_quantity">Quantidade selecionada: %1$d</string>
 </resources>

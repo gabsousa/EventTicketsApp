@@ -28,3 +28,11 @@ fun AppError.toUiText(): UiText = when (this) {
     AppError.TransactionConflict -> UiText.Resource(R.string.error_transaction_conflict)
     is AppError.Unknown -> UiText.Resource(R.string.error_unknown)
 }
+
+/** Ícone animado a exibir no [com.eventickets.app.core.designsystem.component.ErrorView] para este [UiText] — troca a ilustração genérica pela de "sem conexão" quando aplicável. */
+fun UiText?.toErrorAnimationRes(): Int =
+    if (this is UiText.Resource && resId == R.string.error_network) {
+        R.raw.no_connection
+    } else {
+        R.raw.error
+    }

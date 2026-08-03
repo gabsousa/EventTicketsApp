@@ -143,7 +143,9 @@ class SearchViewModel(
 
             // Daqui em diante é sempre uma consulta ao Firestore (inclusive com texto vazio == "todos").
             if (normalized.isNotEmpty()) analytics.logSearchEvent(normalized)
-            _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
+            // Mantém o `errorMessage` anterior durante o retry (só o sucesso ou uma nova falha
+            // o substitui) para a tela continuar mostrando o ErrorView com o botão em loading.
+            _uiState.value = _uiState.value.copy(isLoading = true)
 
             when (val result = searchEvents(normalized, selectedCityId)) {
                 is Resource.Success -> {
@@ -151,6 +153,7 @@ class SearchViewModel(
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
                         hasSearched = true,
+                        errorMessage = null,
                         results = lastResults.sortedFor(_uiState.value.sortOrder),
                     )
                 }

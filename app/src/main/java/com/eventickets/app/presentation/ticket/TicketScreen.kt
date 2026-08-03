@@ -28,8 +28,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.eventickets.app.R
 import com.eventickets.app.core.designsystem.component.AppDialog
 import com.eventickets.app.core.designsystem.component.EmptyState
 import com.eventickets.app.core.designsystem.component.ErrorView
@@ -39,6 +41,8 @@ import com.eventickets.app.core.designsystem.component.TicketCard
 import com.eventickets.app.core.designsystem.component.TicketDialog
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
 import com.eventickets.app.core.designsystem.theme.spacing
+import com.eventickets.app.core.ui.rememberSticky
+import com.eventickets.app.core.ui.toErrorAnimationRes
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
@@ -106,11 +110,18 @@ fun TicketScreen(
                 Crossfade(targetState = state.contentKind to state.selectedTab, label = "ticket-content") { (kind, tab) ->
                     when (kind) {
                         TicketContentKind.LOADING -> EventListSkeleton()
-                        TicketContentKind.ERROR -> ErrorView(
-                            message = state.errorMessage?.asString().orEmpty(),
-                            modifier = Modifier.padding(bottom = padding.calculateBottomPadding()),
-                            onRetry = { onEvent(TicketEvent.Retry) },
-                        )
+                        TicketContentKind.ERROR -> {
+                            // Segura a última mensagem/ícone não nulos durante o fade-out do
+                            // Crossfade — ver comentário equivalente em HomeScreen.
+                            val errorMessage = rememberSticky(state.errorMessage)
+                            ErrorView(
+                                message = errorMessage?.asString().orEmpty(),
+                                modifier = Modifier.padding(bottom = padding.calculateBottomPadding()),
+                                onRetry = { onEvent(TicketEvent.Retry) },
+                                animationRes = errorMessage.toErrorAnimationRes(),
+                                retryLoading = state.isLoading,
+                            )
+                        }
                         TicketContentKind.EMPTY -> EmptyState(
                             title = tab.emptyTitle,
                             subtitle = tab.emptySubtitle,
@@ -166,10 +177,10 @@ fun TicketScreen(
 
     if (state.ticketPendingCancelId != null) {
         AppDialog(
-            title = "Cancelar ingresso",
-            message = "Deseja realmente cancelar este ingresso? Essa ação não pode ser desfeita.",
-            confirmText = "Cancelar ingresso",
-            dismissText = "Voltar",
+            title = stringResource(R.string.ticket_dialog_cancel_title),
+            message = stringResource(R.string.ticket_dialog_cancel_message),
+            confirmText = stringResource(R.string.action_cancel_ticket),
+            dismissText = stringResource(R.string.action_back),
             onConfirm = { onEvent(TicketEvent.CancelConfirmed) },
             onDismiss = { onEvent(TicketEvent.CancelDismissed) },
         )
@@ -193,7 +204,7 @@ private fun TicketTabRow(
                     activeContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
                     activeContentColor = MaterialTheme.colorScheme.primary,
                 ),
-                label = { Text(tab.label) },
+                label = { Text(stringResource(tab.labelRes)) },
             )
         }
     }
@@ -204,22 +215,22 @@ private enum class TicketContentKind { LOADING, ERROR, EMPTY, CONTENT }
 
 private val TicketUiState.contentKind: TicketContentKind
     get() = when {
-        isLoading -> TicketContentKind.LOADING
         errorMessage != null -> TicketContentKind.ERROR
+        isLoading -> TicketContentKind.LOADING
         isEmpty -> TicketContentKind.EMPTY
         else -> TicketContentKind.CONTENT
     }
 
 private val TicketTab.emptyTitle: String
-    get() = when (this) {
-        TicketTab.PURCHASED -> "Você ainda não tem ingressos comprados"
-        TicketTab.CANCELLED -> "Nenhum ingresso cancelado"
+    @Composable get() = when (this) {
+        TicketTab.PURCHASED -> stringResource(R.string.ticket_empty_purchased_title)
+        TicketTab.CANCELLED -> stringResource(R.string.ticket_empty_cancelled_title)
     }
 
 private val TicketTab.emptySubtitle: String
-    get() = when (this) {
-        TicketTab.PURCHASED -> "Suas compras aparecerão aqui"
-        TicketTab.CANCELLED -> "Ingressos cancelados aparecerão aqui"
+    @Composable get() = when (this) {
+        TicketTab.PURCHASED -> stringResource(R.string.ticket_empty_purchased_subtitle)
+        TicketTab.CANCELLED -> stringResource(R.string.ticket_empty_cancelled_subtitle)
     }
 
 @Preview(showBackground = true)

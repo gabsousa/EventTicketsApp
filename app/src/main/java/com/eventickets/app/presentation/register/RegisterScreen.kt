@@ -15,10 +15,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.eventickets.app.R
 import com.eventickets.app.core.designsystem.component.AppDialog
 import com.eventickets.app.core.designsystem.component.AppTopBar
 import com.eventickets.app.core.designsystem.component.PrimaryButton
@@ -63,9 +65,9 @@ fun RegisterScreen(
 
     if (state.errorMessage != null) {
         AppDialog(
-            title = "Não foi possível cadastrar",
+            title = stringResource(R.string.register_error_title),
             message = state.errorMessage.asString(),
-            confirmText = "Ok",
+            confirmText = stringResource(R.string.action_ok),
             onConfirm = { onEvent(RegisterEvent.ErrorDismissed) },
             onDismiss = { onEvent(RegisterEvent.ErrorDismissed) },
         )
@@ -74,7 +76,10 @@ fun RegisterScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            AppTopBar(title = "Criar conta", onNavigateBack = { onEvent(RegisterEvent.BackClicked) })
+            AppTopBar(
+                title = stringResource(R.string.register_title_topbar),
+                onNavigateBack = { onEvent(RegisterEvent.BackClicked) },
+            )
         },
     ) { padding ->
         Column(
@@ -86,7 +91,7 @@ fun RegisterScreen(
             OutlinedTextField(
                 value = state.name,
                 onValueChange = { onEvent(RegisterEvent.NameChanged(it)) },
-                label = { Text("Nome completo") },
+                label = { Text(stringResource(R.string.label_full_name)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
                 shape = MaterialTheme.shapes.medium,
@@ -99,7 +104,7 @@ fun RegisterScreen(
             OutlinedTextField(
                 value = state.email,
                 onValueChange = { onEvent(RegisterEvent.EmailChanged(it)) },
-                label = { Text("E-mail") },
+                label = { Text(stringResource(R.string.label_email)) },
                 singleLine = true,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -115,8 +120,8 @@ fun RegisterScreen(
             OutlinedTextField(
                 value = state.password,
                 onValueChange = { onEvent(RegisterEvent.PasswordChanged(it)) },
-                label = { Text("Senha") },
-                supportingText = { Text("Mínimo de 6 caracteres") },
+                label = { Text(stringResource(R.string.label_password)) },
+                supportingText = { Text(stringResource(R.string.password_min_length_hint)) },
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
                 modifier = Modifier
@@ -131,7 +136,7 @@ fun RegisterScreen(
             )
 
             PrimaryButton(
-                text = "Criar conta",
+                text = stringResource(R.string.action_create_account),
                 onClick = { onEvent(RegisterEvent.RegisterClicked) },
                 enabled = state.canSubmit,
                 loading = state.isLoading,

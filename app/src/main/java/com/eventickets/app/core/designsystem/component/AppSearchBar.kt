@@ -12,7 +12,9 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import com.eventickets.app.R
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
 
 /**
@@ -24,7 +26,7 @@ fun AppSearchBar(
     query: String,
     onQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier,
-    placeholder: String = "Buscar eventos, artistas ou locais",
+    placeholder: String = stringResource(R.string.search_placeholder),
     onClear: () -> Unit = { onQueryChange("") },
 ) {
     OutlinedTextField(
@@ -45,7 +47,7 @@ fun AppSearchBar(
         trailingIcon = {
             if (query.isNotEmpty()) {
                 IconButton(onClick = onClear) {
-                    Icon(Icons.Default.Close, contentDescription = "Limpar busca")
+                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.content_desc_clear_search))
                 }
             }
         },

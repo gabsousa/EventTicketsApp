@@ -19,8 +19,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.eventickets.app.R
 import com.eventickets.app.core.designsystem.component.BannerCarousel
 import com.eventickets.app.core.designsystem.component.BannerItem
 import com.eventickets.app.core.designsystem.component.EmptyState
@@ -31,6 +33,8 @@ import com.eventickets.app.core.designsystem.component.HomeSkeleton
 import com.eventickets.app.core.designsystem.component.SectionTitle
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
 import com.eventickets.app.core.designsystem.theme.spacing
+import com.eventickets.app.core.ui.rememberSticky
+import com.eventickets.app.core.ui.toErrorAnimationRes
 import com.eventickets.app.presentation.model.EventUi
 import org.koin.androidx.compose.koinViewModel
 
@@ -97,15 +101,24 @@ fun HomeScreen(
                             modifier = Modifier.padding(bottom = padding.calculateBottomPadding()),
                         )
 
-                        HomeContentKind.ERROR -> ErrorView(
-                            message = state.errorMessage?.asString().orEmpty(),
-                            modifier = Modifier.padding(bottom = padding.calculateBottomPadding()),
-                            onRetry = { onEvent(HomeEvent.Retry) },
-                        )
+                        HomeContentKind.ERROR -> {
+                            // Segura a última mensagem/ícone não nulos: o sucesso zera
+                            // `errorMessage` no mesmo instante em que troca de estado, mas o
+                            // Crossfade mantém este composable vivo durante o fade-out — sem o
+                            // valor "congelado" ele piscaria pro ícone padrão nesse meio-tempo.
+                            val errorMessage = rememberSticky(state.errorMessage)
+                            ErrorView(
+                                message = errorMessage?.asString().orEmpty(),
+                                modifier = Modifier.padding(bottom = padding.calculateBottomPadding()),
+                                onRetry = { onEvent(HomeEvent.Retry) },
+                                animationRes = errorMessage.toErrorAnimationRes(),
+                                retryLoading = state.isLoading,
+                            )
+                        }
 
                         HomeContentKind.EMPTY -> EmptyState(
-                            title = "Nenhum evento por aqui",
-                            subtitle = "Tente selecionar outra cidade",
+                            title = stringResource(R.string.home_empty_title),
+                            subtitle = stringResource(R.string.home_empty_subtitle),
                             modifier = Modifier.padding(bottom = padding.calculateBottomPadding()),
                         )
 
@@ -126,8 +139,8 @@ private enum class HomeContentKind { LOADING, ERROR, EMPTY, CONTENT }
 
 private val HomeUiState.contentKind: HomeContentKind
     get() = when {
-        isLoading -> HomeContentKind.LOADING
         errorMessage != null -> HomeContentKind.ERROR
+        isLoading -> HomeContentKind.LOADING
         isEmpty -> HomeContentKind.EMPTY
         else -> HomeContentKind.CONTENT
     }
@@ -158,7 +171,7 @@ private fun HomeContent(
     ) {
         if (state.featured.isNotEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                SectionTitle("Em destaque")
+                SectionTitle(stringResource(R.string.section_featured))
             }
             item(span = { GridItemSpan(maxLineSpan) }) {
                 BannerCarousel(
@@ -177,7 +190,7 @@ private fun HomeContent(
 
         if (state.events.isNotEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                SectionTitle(text = "Próximos eventos")
+                SectionTitle(text = stringResource(R.string.section_upcoming_events))
             }
             items(state.events, key = { it.id }) { event ->
                 EventCard(

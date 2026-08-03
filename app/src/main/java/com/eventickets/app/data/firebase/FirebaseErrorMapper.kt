@@ -8,6 +8,7 @@ import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.firestore.FirebaseFirestoreException
+import kotlinx.coroutines.TimeoutCancellationException
 import java.util.concurrent.TimeoutException
 
 /**
@@ -22,7 +23,7 @@ fun Throwable.toAppError(): AppError = when (this) {
 
     is FirebaseAuthUserCollisionException -> AppError.EmailAlreadyInUse
     is FirebaseAuthWeakPasswordException -> AppError.WeakPassword
-    is FirebaseNetworkException, is TimeoutException -> AppError.Network
+    is FirebaseNetworkException, is TimeoutException, is TimeoutCancellationException -> AppError.Network
 
     // Login/cadastro com muitas tentativas seguidas (proteção do próprio Firebase contra
     // força bruta) — não é falha de credenciais nem de rede, merece mensagem própria.

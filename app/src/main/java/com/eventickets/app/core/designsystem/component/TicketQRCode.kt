@@ -18,11 +18,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.eventickets.app.R
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
 import com.eventickets.app.core.designsystem.theme.spacing
 import com.eventickets.app.core.ui.accessibleStatus
@@ -45,20 +47,20 @@ fun TicketQRCode(
     eventTitle: String? = null,
 ) {
     val qrDescription = if (eventTitle != null) {
-        "QR Code do ingresso para $eventTitle"
+        stringResource(R.string.content_desc_qr_for_event, eventTitle)
     } else {
-        "QR Code do ingresso"
+        stringResource(R.string.content_desc_qr_generic)
     }
     when {
         isLoading -> SkeletonBox(
             modifier = modifier
                 .size(size)
-                .accessibleStatus("Carregando QR Code do ingresso"),
+                .accessibleStatus(stringResource(R.string.content_desc_loading_qr)),
             cornerRadius = 16.dp,
         )
 
         qrCodeContent.isBlank() -> ErrorView(
-            message = "QR Code indisponível para este ingresso.",
+            message = stringResource(R.string.ticket_qr_unavailable),
             modifier = modifier.size(size),
         )
 
@@ -91,7 +93,7 @@ fun TicketQRCode(
                             .padding(horizontal = MaterialTheme.spacing.space12, vertical = MaterialTheme.spacing.space4),
                     ) {
                         Text(
-                            text = "Cancelado",
+                            text = stringResource(R.string.ticket_cancelled_badge),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
                             color = Color.White,
@@ -109,9 +111,9 @@ fun TicketQRCode(
             )
             Text(
                 text = if (isCancelled) {
-                    "Este ingresso foi cancelado e não é mais válido para entrada."
+                    stringResource(R.string.ticket_qr_cancelled_notice)
                 } else {
-                    "Apresente este QR Code na entrada do evento."
+                    stringResource(R.string.ticket_qr_present_notice)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = if (isCancelled) {

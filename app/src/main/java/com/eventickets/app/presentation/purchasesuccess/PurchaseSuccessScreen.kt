@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -77,20 +78,20 @@ fun PurchaseSuccessScreen(
                 )
             }
             Text(
-                text = "Pagamento realizado com sucesso",
+                text = stringResource(R.string.purchase_success_title),
                 style = MaterialTheme.typography.headlineSmall,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = MaterialTheme.spacing.space24),
             )
             Text(
-                text = "Seus ingressos já estão disponíveis em Meus ingressos.",
+                text = stringResource(R.string.purchase_success_subtitle),
                 style = MaterialTheme.typography.bodyLarge,
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = MaterialTheme.spacing.space8),
             )
             PrimaryButton(
-                text = "Ver ingresso",
+                text = stringResource(R.string.action_view_ticket),
                 onClick = { onEvent(PurchaseSuccessEvent.ViewTicketsClicked) },
                 modifier = Modifier
                     .fillMaxWidth()

@@ -26,10 +26,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.eventickets.app.R
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
 import com.eventickets.app.core.designsystem.theme.PillShape
 import com.eventickets.app.core.designsystem.theme.ScrimEnd
@@ -88,7 +90,7 @@ fun BannerCarousel(
                     .fillMaxWidth()
                     .padding(top = MaterialTheme.spacing.space12)
                     .accessibleStatus(
-                        "Banner ${pagerState.currentPage + 1} de ${banners.size}",
+                        stringResource(R.string.content_desc_banner_page, pagerState.currentPage + 1, banners.size),
                     ),
                 horizontalArrangement = Arrangement.Center,
             ) {
@@ -131,7 +133,7 @@ fun FeaturedBanner(
             .fillMaxWidth()
             .height(180.dp)
             .accessibleButton(
-                label = "Abrir evento em destaque ${banner.title}",
+                label = stringResource(R.string.content_desc_open_featured_event, banner.title),
             ),
         shape = MaterialTheme.shapes.large,
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),

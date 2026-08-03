@@ -34,11 +34,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
+import com.eventickets.app.R
 import com.eventickets.app.core.designsystem.component.ErrorView
 import com.eventickets.app.core.designsystem.component.EventDetailsSkeleton
 import com.eventickets.app.core.designsystem.component.PriceTag
@@ -50,6 +52,7 @@ import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
 import com.eventickets.app.core.designsystem.theme.spacing
 import com.eventickets.app.core.ui.UiText
 import com.eventickets.app.core.ui.accessibleButton
+import com.eventickets.app.core.ui.toErrorAnimationRes
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
@@ -101,11 +104,13 @@ fun EventDetailsScreen(
                 .fillMaxSize(),
         ) {
             when {
-                state.isLoading -> EventDetailsSkeleton()
                 state.errorMessage != null -> ErrorView(
                     message = state.errorMessage.asString(),
                     onRetry = { onEvent(EventDetailsEvent.Retry) },
+                    animationRes = state.errorMessage.toErrorAnimationRes(),
+                    retryLoading = state.isLoading,
                 )
+                state.isLoading -> EventDetailsSkeleton()
             }
 
             AnimatedVisibility(
@@ -116,14 +121,15 @@ fun EventDetailsScreen(
                 DetailsContent(state = state, onEvent = onEvent)
             }
 
-            if (state.header != null) {
-                FloatingBackButton(
-                    onClick = { onEvent(EventDetailsEvent.BackClicked) },
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(MaterialTheme.spacing.space16),
-                )
-            }
+            // Sempre visível — inclusive em loading/erro, quando ainda não há imagem de destaque
+            // por trás dele: sem isso, um erro no carregamento (ex.: sem conexão) prendia o
+            // usuário na tela, sem nenhuma forma visível de voltar.
+            FloatingBackButton(
+                onClick = { onEvent(EventDetailsEvent.BackClicked) },
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(MaterialTheme.spacing.space16),
+            )
         }
     }
 }
@@ -140,7 +146,7 @@ private fun FloatingBackButton(
         onClick = onClick,
         modifier = modifier
             .size(48.dp)
-            .accessibleButton("Voltar"),
+            .accessibleButton(stringResource(R.string.action_back)),
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
         shadowElevation = 2.dp,
@@ -223,7 +229,7 @@ private fun DetailsContent(
                         modifier = Modifier.padding(top = MaterialTheme.spacing.space16),
                     )
                     SectionTitle(
-                        text = "Ingressos",
+                        text = stringResource(R.string.section_tickets),
                         modifier = Modifier.padding(top = MaterialTheme.spacing.space24),
                     )
                 }
@@ -296,14 +302,14 @@ private fun CheckoutBar(
         ) {
             Column {
                 Text(
-                    "Total",
+                    stringResource(R.string.label_total),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(state.totalText, style = MaterialTheme.typography.titleLarge)
             }
             PrimaryButton(
-                text = "Comprar Agora",
+                text = stringResource(R.string.action_buy_now),
                 onClick = { onEvent(EventDetailsEvent.CheckoutClicked) },
                 enabled = state.canCheckout,
             )

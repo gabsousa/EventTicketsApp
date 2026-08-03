@@ -41,7 +41,7 @@ sealed interface BuyerStatus {
         val email: String,
         val photoUrl: String?,
     ) : BuyerStatus
-    data class Error(val message: UiText) : BuyerStatus
+    data class Error(val message: UiText, val isRetrying: Boolean = false) : BuyerStatus
     /** Sessão expirada/revogada — recarregar não resolve, precisa logar de novo. */
     data class SessionExpired(val message: UiText) : BuyerStatus
 }

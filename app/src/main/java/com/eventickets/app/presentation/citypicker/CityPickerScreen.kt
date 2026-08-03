@@ -21,11 +21,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.eventickets.app.R
 import com.eventickets.app.core.designsystem.component.AppSearchBar
 import com.eventickets.app.core.designsystem.component.AppTopBar
 import com.eventickets.app.core.designsystem.component.CityPickerSkeleton
@@ -33,6 +35,7 @@ import com.eventickets.app.core.designsystem.component.EmptyState
 import com.eventickets.app.core.designsystem.component.ErrorView
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
 import com.eventickets.app.core.designsystem.theme.spacing
+import com.eventickets.app.core.ui.toErrorAnimationRes
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
@@ -64,14 +67,14 @@ fun CityPickerScreen(
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         AppTopBar(
-            title = "Escolha sua cidade",
+            title = stringResource(R.string.city_picker_title),
             onNavigateBack = { onEvent(CityPickerEvent.BackClicked) },
         )
 
         AppSearchBar(
             query = state.query,
             onQueryChange = { onEvent(CityPickerEvent.QueryChanged(it)) },
-            placeholder = "Buscar cidade",
+            placeholder = stringResource(R.string.city_picker_search_placeholder),
             modifier = Modifier.padding(
                 horizontal = MaterialTheme.spacing.space16,
                 vertical = MaterialTheme.spacing.space8,
@@ -79,21 +82,23 @@ fun CityPickerScreen(
         )
 
         CityRow(
-            text = "Todos os lugares",
+            text = stringResource(R.string.all_places),
             emphasized = true,
             onClick = { onEvent(CityPickerEvent.AllPlacesSelected) },
         )
         HorizontalDivider()
 
         when {
-            state.isLoading -> CityPickerSkeleton()
             state.errorMessage != null -> ErrorView(
                 message = state.errorMessage.asString(),
                 onRetry = { onEvent(CityPickerEvent.Retry) },
+                animationRes = state.errorMessage.toErrorAnimationRes(),
+                retryLoading = state.isLoading,
             )
+            state.isLoading -> CityPickerSkeleton()
             state.showEmpty -> EmptyState(
-                title = "Nenhuma cidade encontrada",
-                subtitle = "Tente buscar por outro nome",
+                title = stringResource(R.string.city_picker_empty_title),
+                subtitle = stringResource(R.string.city_picker_empty_subtitle),
             )
             else -> LazyColumn(modifier = Modifier.fillMaxSize()) {
                 items(state.cities, key = { it.id }) { city ->

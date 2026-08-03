@@ -7,8 +7,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import com.eventickets.app.R
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
 import com.eventickets.app.core.designsystem.theme.spacing
 
@@ -39,19 +41,19 @@ fun TicketInfoSection(
                 .fillMaxWidth()
                 .padding(top = MaterialTheme.spacing.space16),
         ) {
-            BuyerInfoRow(label = "Cidade", value = cityText)
+            BuyerInfoRow(label = stringResource(R.string.label_city), value = cityText)
             BuyerInfoRow(
-                label = "Local",
+                label = stringResource(R.string.label_venue),
                 value = venueText,
                 modifier = Modifier.padding(top = MaterialTheme.spacing.space12),
             )
             BuyerInfoRow(
-                label = "Data e horário",
+                label = stringResource(R.string.label_datetime),
                 value = dateTimeText,
                 modifier = Modifier.padding(top = MaterialTheme.spacing.space12),
             )
             BuyerInfoRow(
-                label = "Quantidade",
+                label = stringResource(R.string.label_quantity),
                 value = quantityText,
                 modifier = Modifier.padding(top = MaterialTheme.spacing.space12),
             )

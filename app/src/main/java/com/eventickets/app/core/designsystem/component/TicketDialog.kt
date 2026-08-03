@@ -19,10 +19,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.eventickets.app.R
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
 import com.eventickets.app.core.designsystem.theme.spacing
 import kotlinx.coroutines.delay
@@ -98,7 +100,7 @@ fun TicketDialog(
                         modifier = Modifier.padding(top = MaterialTheme.spacing.space24),
                     )
                     PrimaryButton(
-                        text = "Fechar",
+                        text = stringResource(R.string.action_close),
                         onClick = ::dismiss,
                         modifier = Modifier
                             .fillMaxWidth(0.6f)

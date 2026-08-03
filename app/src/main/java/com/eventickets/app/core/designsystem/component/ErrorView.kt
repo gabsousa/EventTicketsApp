@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -32,13 +33,15 @@ fun ErrorView(
     message: String,
     modifier: Modifier = Modifier,
     onRetry: (() -> Unit)? = null,
-    retryLabel: String = "Tentar novamente",
+    retryLabel: String = stringResource(R.string.action_retry),
+    animationRes: Int = R.raw.error,
+    retryLoading: Boolean = false,
 ) {
     Box(
         modifier = modifier
             .fillMaxSize()
             .padding(MaterialTheme.spacing.space24)
-            .accessibleStatus("Erro: $message"),
+            .accessibleStatus(stringResource(R.string.content_desc_error_prefix, message)),
         contentAlignment = Alignment.Center,
     ) {
         Card(
@@ -54,10 +57,10 @@ fun ErrorView(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 AnimatedIllustration(
-                    animationRes = R.raw.error,
-                    size = 96.dp,
+                    animationRes = animationRes,
+                    size = 200.dp,
                     iterations = LottieConstants.IterateForever,
-                    modifier = Modifier.padding(bottom = MaterialTheme.spacing.space16),
+                    modifier = Modifier.padding(bottom = MaterialTheme.spacing.space4),
                 )
                 Text(
                     text = message,
@@ -69,6 +72,7 @@ fun ErrorView(
                     PrimaryButton(
                         text = retryLabel,
                         onClick = onRetry,
+                        loading = retryLoading,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = MaterialTheme.spacing.space24),

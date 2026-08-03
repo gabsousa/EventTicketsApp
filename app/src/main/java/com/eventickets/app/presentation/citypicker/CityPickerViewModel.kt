@@ -79,12 +79,15 @@ class CityPickerViewModel(
     private fun load() {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
+            // Mantém o `errorMessage` anterior durante o retry (só o sucesso ou uma nova falha
+            // o substitui) para a tela continuar mostrando o ErrorView com o botão em loading.
+            _uiState.value = _uiState.value.copy(isLoading = true)
             when (val result = getCities()) {
                 is Resource.Success -> {
                     allCities = result.data
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
+                        errorMessage = null,
                         cities = allCities.filterByQuery(_uiState.value.query).map { it.toUi() },
                     )
                 }

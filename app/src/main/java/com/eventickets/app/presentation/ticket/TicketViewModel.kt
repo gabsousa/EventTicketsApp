@@ -66,7 +66,10 @@ class TicketViewModel(
             // Reassina o listener: um erro anterior (ex.: índice do Firestore faltando) fechou
             // o Flow — a única forma de voltar a observar é criar uma nova assinatura.
             TicketEvent.Retry -> {
-                _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
+                // Mantém o `errorMessage` anterior durante o retry (só o sucesso ou uma nova
+                // falha o substitui) para a tela continuar mostrando o ErrorView com o botão em
+                // loading, em vez de trocar para o skeleton.
+                _uiState.value = _uiState.value.copy(isLoading = true)
                 observeTickets()
             }
             TicketEvent.CityClicked -> emit(TicketEffect.OpenCityPicker)

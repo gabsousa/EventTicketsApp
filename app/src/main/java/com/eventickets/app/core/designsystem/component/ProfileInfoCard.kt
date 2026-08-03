@@ -20,9 +20,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.eventickets.app.R
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
 import com.eventickets.app.core.designsystem.theme.spacing
 
@@ -49,14 +51,14 @@ fun ProfileInfoCard(
                 .fillMaxWidth()
                 .padding(MaterialTheme.spacing.space24),
         ) {
-            ProfileInfoRow(icon = Icons.Default.Person, label = "Nome", value = name)
+            ProfileInfoRow(icon = Icons.Default.Person, label = stringResource(R.string.label_name), value = name)
             Spacer(Modifier.height(MaterialTheme.spacing.space24))
-            ProfileInfoRow(icon = Icons.Default.Email, label = "E-mail", value = email)
+            ProfileInfoRow(icon = Icons.Default.Email, label = stringResource(R.string.label_email), value = email)
             if (createdAtText != null) {
                 Spacer(Modifier.height(MaterialTheme.spacing.space24))
                 ProfileInfoRow(
                     icon = Icons.Default.CalendarMonth,
-                    label = "Conta criada em",
+                    label = stringResource(R.string.label_created_at),
                     value = createdAtText,
                 )
             }

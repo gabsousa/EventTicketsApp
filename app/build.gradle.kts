@@ -6,6 +6,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
     id("com.google.gms.google-services")
     id("com.google.firebase.crashlytics")
+    id("jacoco")
 }
 
 // Credenciais Cielo Smart lidas de local.properties (nunca versionado — veja .gitignore).
@@ -145,9 +146,80 @@ dependencies {
     testImplementation("app.cash.turbine:turbine:1.1.0")
     testImplementation("io.insert-koin:koin-test:3.5.6")
     testImplementation("io.insert-koin:koin-test-junit4:3.5.6")
+    testImplementation("io.mockk:mockk:1.13.11")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
     androidTestImplementation(platform("androidx.compose:compose-bom:2024.06.00"))
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
+}
+
+// MockK usa manipulação de bytecode (self-attach) para mockar classes finais (ex.: os SDKs do
+// Firebase) em testes JVM puros — sem essa flag o agente falha ao se anexar na própria JVM em
+// alguns runners de teste no JDK 17.
+tasks.withType<Test> {
+    jvmArgs("-Djdk.attach.allowAttachSelf=true")
+    extensions.configure<JacocoTaskExtension> {
+        isIncludeNoLocationClasses = true
+        excludes = listOf("jdk.internal.*")
+    }
+}
+
+// ---------- JaCoCo: cobertura de testes unitários (variante debug) ----------
+// Pacotes/arquivos gerados ou sem lógica de negócio (R, BuildConfig, Manifest, previews do
+// Compose etc.) não agregam valor à métrica de cobertura e distorcem o percentual real.
+val jacocoFileFilter = listOf(
+    // Android/AGP
+    "**/R.class",
+    "**/R$*.class",
+    "**/BuildConfig.*",
+    "**/Manifest*.*",
+    "**/*Test*.*",
+    "android/**/*.*",
+    // DataBinding / navigation-safe-args (não usados aqui, mas padrão de mercado manter)
+    "**/databinding/*",
+    "**/android/databinding/*",
+    "**/androidx/databinding/*",
+    "**/*_ViewBinding*.*",
+    // Compose: código gerado pelo compilador e previews não representam lógica própria
+    "**/*ComposableSingletons*.*",
+    "**/*\$Preview*.*",
+    "**/*Preview.class",
+    "**/*Preview$*.class",
+    // Koin: definições de módulo geradas via DSL não são lógica de negócio
+    "**/di/**/*ModuleKt*.*",
+    // Serialização Kotlinx: serializers gerados por plugin de compilador
+    "**/*\$serializer.*",
+    // Hilt/Dagger (caso venha a ser adotado) — mantido por padrão de mercado
+    "**/*_Factory.*",
+    "**/*_MembersInjector.*",
+    "**/Dagger*Component*.*",
+    "**/*Module_*Factory.*",
+    "**/hilt_aggregated_deps/**",
+    "**/*_HiltModules*.*",
+    "**/*_Hilt*.*",
+)
+
+val debugTree = fileTree("${layout.buildDirectory.get()}/tmp/kotlin-classes/debug") {
+    exclude(jacocoFileFilter)
+}
+val mainSrc = "${project.projectDir}/src/main/java"
+
+tasks.register<JacocoReport>("jacocoTestReport") {
+    dependsOn("testDebugUnitTest")
+    group = "Reporting"
+    description = "Gera relatório HTML/XML de cobertura dos testes unitários (variante debug)."
+
+    reports {
+        xml.required.set(true)
+        html.required.set(true)
+    }
+
+    sourceDirectories.setFrom(files(mainSrc))
+    classDirectories.setFrom(files(debugTree))
+    executionData.setFrom(
+        fileTree(layout.buildDirectory.get()) {
+            include("jacoco/testDebugUnitTest.exec")
+        },
+    )
 }

@@ -17,8 +17,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.eventickets.app.R
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
 import com.eventickets.app.core.designsystem.theme.spacing
 import com.eventickets.app.core.ui.accessibleButton
@@ -33,11 +35,12 @@ fun LogoutButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val label = stringResource(R.string.action_logout)
     OutlinedButton(
         onClick = onClick,
         modifier = modifier
             .height(52.dp)
-            .accessibleButton("Sair da sessão"),
+            .accessibleButton(label),
         shape = MaterialTheme.shapes.medium,
         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
@@ -52,7 +55,7 @@ fun LogoutButton(
                 modifier = Modifier.size(20.dp),
             )
             Text(
-                text = "Sair da sessão",
+                text = label,
                 style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier.padding(start = MaterialTheme.spacing.space8),
             )

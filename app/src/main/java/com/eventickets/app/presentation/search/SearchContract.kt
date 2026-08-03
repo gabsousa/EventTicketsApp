@@ -1,5 +1,6 @@
 package com.eventickets.app.presentation.search
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import com.eventickets.app.core.ui.UiText
 import com.eventickets.app.core.ui.cityLabel
@@ -26,7 +27,7 @@ data class SearchUiState(
 
     /** Rótulo exibido no [FilterHeader][com.eventickets.app.core.designsystem.component.FilterHeader]. */
     val cityLabel: String
-        get() = cityLabel(selectedCityName)
+        @Composable get() = cityLabel(selectedCityName)
 }
 
 sealed interface SearchEvent {

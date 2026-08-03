@@ -11,9 +11,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.eventickets.app.R
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
 import com.eventickets.app.core.designsystem.theme.spacing
 
@@ -51,7 +53,7 @@ fun BuyerInfoCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 BuyerInfoRow(
-                    label = "E-mail",
+                    label = stringResource(R.string.label_email),
                     value = email,
                     modifier = Modifier.padding(top = MaterialTheme.spacing.space4),
                 )

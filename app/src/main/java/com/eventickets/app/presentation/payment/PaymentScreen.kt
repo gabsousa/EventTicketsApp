@@ -30,9 +30,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.eventickets.app.R
 import com.eventickets.app.core.designsystem.component.AppDialog
 import com.eventickets.app.core.designsystem.component.AppTopBar
 import com.eventickets.app.core.designsystem.component.BuyerInfoCard
@@ -44,6 +46,7 @@ import com.eventickets.app.core.designsystem.component.SkeletonCard
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
 import com.eventickets.app.core.designsystem.theme.spacing
 import com.eventickets.app.core.ui.UiText
+import com.eventickets.app.core.ui.toErrorAnimationRes
 import com.eventickets.app.domain.model.PaymentMethod
 import org.koin.androidx.compose.koinViewModel
 
@@ -96,9 +99,9 @@ fun PaymentScreen(
     val failure = state.status as? PaymentStatus.Failure
     if (failure != null) {
         AppDialog(
-            title = "Não foi possível concluir",
+            title = stringResource(R.string.payment_error_title),
             message = failure.message.asString(),
-            confirmText = "Ok",
+            confirmText = stringResource(R.string.action_ok),
             onConfirm = { onEvent(PaymentEvent.ErrorDismissed) },
             onDismiss = { onEvent(PaymentEvent.ErrorDismissed) },
         )
@@ -108,12 +111,12 @@ fun PaymentScreen(
         Scaffold(
             topBar = {
                 AppTopBar(
-                    title = "Pagamento",
+                    title = stringResource(R.string.payment_title_topbar),
                     onNavigateBack = { onEvent(PaymentEvent.BackClicked) })
             },
             bottomBar = {
                 PrimaryButton(
-                    text = "Pagar com Cielo",
+                    text = stringResource(R.string.action_pay_cielo),
                     onClick = { onEvent(PaymentEvent.PayClicked) },
                     enabled = state.canPay,
                     modifier = Modifier
@@ -146,7 +149,7 @@ fun PaymentScreen(
                 }
 
                 Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.space8)) {
-                    SectionTitle(text = "Comprador", style = MaterialTheme.typography.titleMedium)
+                    SectionTitle(text = stringResource(R.string.section_buyer), style = MaterialTheme.typography.titleMedium)
                     BuyerSection(
                         buyer = state.buyer,
                         onRetry = { onEvent(PaymentEvent.RetryLoadBuyer) },
@@ -165,7 +168,7 @@ fun PaymentScreen(
                         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.space16),
                     ) {
                         SectionTitle(
-                            text = "Forma de pagamento",
+                            text = stringResource(R.string.section_payment_method),
                             style = MaterialTheme.typography.titleMedium
                         )
                         PaymentMethodSelector(
@@ -184,7 +187,7 @@ fun PaymentScreen(
         }
 
         if (state.isProcessing) {
-            LoadingOverlay(message = "Processando pagamento…")
+            LoadingOverlay(message = stringResource(R.string.processing_payment_message))
         }
     }
 }
@@ -206,12 +209,15 @@ private fun BuyerSection(
         is BuyerStatus.Error -> ErrorView(
             message = buyer.message.asString(),
             onRetry = onRetry,
+            animationRes = buyer.message.toErrorAnimationRes(),
+            retryLoading = buyer.isRetrying,
         )
 
         is BuyerStatus.SessionExpired -> ErrorView(
             message = buyer.message.asString(),
             onRetry = onReauthenticate,
-            retryLabel = "Logue novamente",
+            retryLabel = stringResource(R.string.action_retry_login),
+            animationRes = buyer.message.toErrorAnimationRes(),
         )
     }
 }
@@ -227,7 +233,7 @@ private fun OrderSummary(state: PaymentUiState) {
                 Column {
                     Text(line.name, style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        text = "${line.quantityText} · ${line.unitPriceText} cada",
+                        text = stringResource(R.string.order_line_summary, line.quantityText, line.unitPriceText),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -240,7 +246,7 @@ private fun OrderSummary(state: PaymentUiState) {
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text("Total", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.label_total), style = MaterialTheme.typography.titleMedium)
             Text(
                 text = state.totalText,
                 style = MaterialTheme.typography.titleLarge,
@@ -259,7 +265,7 @@ private fun PaymentMethodSelector(
         FilterChip(
             selected = selected == PaymentMethod.CREDIT_CARD,
             onClick = { onSelected(PaymentMethod.CREDIT_CARD) },
-            label = { Text("Cartão de crédito") },
+            label = { Text(stringResource(R.string.payment_method_credit_card)) },
             shape = MaterialTheme.shapes.medium,
             colors = FilterChipDefaults.filterChipColors(
                 selectedContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
@@ -269,7 +275,7 @@ private fun PaymentMethodSelector(
         FilterChip(
             selected = selected == PaymentMethod.DEBIT_CARD,
             onClick = { onSelected(PaymentMethod.DEBIT_CARD) },
-            label = { Text("Cartão de débito") },
+            label = { Text(stringResource(R.string.payment_method_debit_card)) },
             shape = MaterialTheme.shapes.medium,
             colors = FilterChipDefaults.filterChipColors(
                 selectedContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
@@ -279,7 +285,7 @@ private fun PaymentMethodSelector(
         FilterChip(
             selected = selected == PaymentMethod.PIX,
             onClick = { onSelected(PaymentMethod.PIX) },
-            label = { Text("Pix") },
+            label = { Text(stringResource(R.string.payment_method_pix)) },
             shape = MaterialTheme.shapes.medium,
             colors = FilterChipDefaults.filterChipColors(
                 selectedContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
@@ -289,8 +295,9 @@ private fun PaymentMethodSelector(
     }
 }
 
-private val installmentsOptions = listOf(
-    "À vista" to 1,
+@Composable
+private fun installmentsOptions() = listOf(
+    stringResource(R.string.installments_single) to 1,
     "2x" to 2,
     "3x" to 3,
 )
@@ -302,6 +309,7 @@ private fun InstallmentsDropdown(
     onSelected: (Int) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
+    val installmentsOptions = installmentsOptions()
     // Índice local (não só o valor) porque "À vista" e "1x" mapeiam para o mesmo installments=1
     // — o texto exibido precisa lembrar qual dos dois foi clicado, não só o valor numérico.
     var selectedIndex by remember(selected) {
@@ -316,7 +324,7 @@ private fun InstallmentsDropdown(
             value = installmentsOptions[selectedIndex].first,
             onValueChange = {},
             readOnly = true,
-            label = { Text("Parcelas") },
+            label = { Text(stringResource(R.string.label_installments)) },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             modifier = Modifier
                 .menuAnchor()

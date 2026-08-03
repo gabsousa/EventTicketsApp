@@ -14,6 +14,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeout
 
 /**
  * Autenticação via Firebase: Firebase Authentication (e-mail/senha) cuida das credenciais;
@@ -36,7 +37,9 @@ class FirebaseAuthRepositoryImpl(
 
     override suspend fun login(email: String, password: String): Resource<User> {
         return try {
-            val result = firebaseAuth.signInWithEmailAndPassword(email, password).await()
+            val result = withTimeout(NETWORK_TIMEOUT_MS) {
+                firebaseAuth.signInWithEmailAndPassword(email, password).await()
+            }
             val uid = result.user?.uid ?: return Resource.Failure(AppError.InvalidCredentials)
             when (val userResult = fetchUserDocument(uid)) {
                 is Resource.Success -> userResult.data?.let {
@@ -52,13 +55,17 @@ class FirebaseAuthRepositoryImpl(
 
     override suspend fun register(name: String, email: String, password: String): Resource<User> {
         return try {
-            val authResult = firebaseAuth.createUserWithEmailAndPassword(email, password).await()
+            val authResult = withTimeout(NETWORK_TIMEOUT_MS) {
+                firebaseAuth.createUserWithEmailAndPassword(email, password).await()
+            }
             val uid = authResult.user?.uid
                 ?: return Resource.Failure(AppError.Unknown("Falha ao criar conta: uid ausente"))
 
             val now = Timestamp.now()
             val userDto = UserDto(uid = uid, name = name, email = email, createdAt = now, updatedAt = now)
-            firestore.collection(USERS_COLLECTION).document(uid).set(userDto).await()
+            withTimeout(NETWORK_TIMEOUT_MS) {
+                firestore.collection(USERS_COLLECTION).document(uid).set(userDto).await()
+            }
             crashlytics.setUserId(uid)
             Resource.Success(userDto.toDomain())
         } catch (e: Exception) {
@@ -73,7 +80,9 @@ class FirebaseAuthRepositoryImpl(
     }
 
     private suspend fun fetchUserDocument(uid: String): Resource<User?> = try {
-        val snapshot = firestore.collection(USERS_COLLECTION).document(uid).get().await()
+        val snapshot = withTimeout(NETWORK_TIMEOUT_MS) {
+            firestore.collection(USERS_COLLECTION).document(uid).get().await()
+        }
         Resource.Success(snapshot.toObject(UserDto::class.java)?.toDomain())
     } catch (e: Exception) {
         onFirestoreFailure("fetchUserDocument", e)
@@ -88,5 +97,6 @@ class FirebaseAuthRepositoryImpl(
 
     private companion object {
         const val USERS_COLLECTION = "users"
+        const val NETWORK_TIMEOUT_MS = 15_000L
     }
 }

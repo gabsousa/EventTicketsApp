@@ -15,9 +15,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.eventickets.app.R
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
 import com.eventickets.app.core.designsystem.theme.spacing
 import com.eventickets.app.core.ui.accessibleButton
@@ -47,9 +49,9 @@ fun QuantitySelector(
             modifier = Modifier
                 .size(48.dp)
                 .accessibleButton(
-                    label = "Remover um ingresso",
+                    label = stringResource(R.string.content_desc_remove_ticket),
                     enabled = canDecrement,
-                    state = if (canDecrement) null else "Desabilitado",
+                    state = if (canDecrement) null else stringResource(R.string.state_disabled),
                 ),
             colors = IconButtonDefaults.filledIconButtonColors(
                 containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
@@ -66,7 +68,7 @@ fun QuantitySelector(
             textAlign = TextAlign.Center,
             modifier = Modifier
                 .widthIn(min = 32.dp)
-                .accessibleStatus("Quantidade selecionada: $quantity"),
+                .accessibleStatus(stringResource(R.string.content_desc_selected_quantity, quantity)),
         )
 
         FilledIconButton(
@@ -75,9 +77,9 @@ fun QuantitySelector(
             modifier = Modifier
                 .size(48.dp)
                 .accessibleButton(
-                    label = "Adicionar um ingresso",
+                    label = stringResource(R.string.content_desc_add_ticket),
                     enabled = canIncrement,
-                    state = if (canIncrement) null else "Desabilitado",
+                    state = if (canIncrement) null else stringResource(R.string.state_disabled),
                 ),
             colors = IconButtonDefaults.filledIconButtonColors(
                 containerColor = MaterialTheme.colorScheme.primary,

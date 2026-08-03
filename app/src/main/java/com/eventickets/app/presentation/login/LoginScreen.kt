@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -72,9 +73,9 @@ fun LoginScreen(
 
     if (state.errorMessage != null) {
         AppDialog(
-            title = "Não foi possível entrar",
+            title = stringResource(R.string.login_error_title),
             message = state.errorMessage.asString(),
-            confirmText = "Ok",
+            confirmText = stringResource(R.string.action_ok),
             onConfirm = { onEvent(LoginEvent.ErrorDismissed) },
             onDismiss = { onEvent(LoginEvent.ErrorDismissed) },
         )
@@ -96,13 +97,13 @@ fun LoginScreen(
                 speed = 0.6f,
             )
             Text(
-                text = "Bem-vindo",
+                text = stringResource(R.string.login_title),
                 style = MaterialTheme.typography.headlineSmall,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = MaterialTheme.spacing.space16),
             )
             Text(
-                text = "Entre na sua conta para acompanhar seus ingressos e eventos.",
+                text = stringResource(R.string.login_subtitle),
                 style = MaterialTheme.typography.bodyLarge,
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -112,7 +113,7 @@ fun LoginScreen(
             OutlinedTextField(
                 value = state.email,
                 onValueChange = { onEvent(LoginEvent.EmailChanged(it)) },
-                label = { Text("E-mail") },
+                label = { Text(stringResource(R.string.label_email)) },
                 singleLine = true,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -128,7 +129,7 @@ fun LoginScreen(
             OutlinedTextField(
                 value = state.password,
                 onValueChange = { onEvent(LoginEvent.PasswordChanged(it)) },
-                label = { Text("Senha") },
+                label = { Text(stringResource(R.string.label_password)) },
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
                 modifier = Modifier
@@ -143,7 +144,7 @@ fun LoginScreen(
             )
 
             PrimaryButton(
-                text = "Entrar",
+                text = stringResource(R.string.action_login),
                 onClick = { onEvent(LoginEvent.LoginClicked) },
                 enabled = state.canSubmit,
                 loading = state.isLoading,
@@ -156,7 +157,7 @@ fun LoginScreen(
                 onClick = { onEvent(LoginEvent.RegisterClicked) },
                 modifier = Modifier.padding(top = MaterialTheme.spacing.space8),
             ) {
-                Text("Ainda não tem conta? Criar conta")
+                Text(stringResource(R.string.action_go_to_register))
             }
         }
     }

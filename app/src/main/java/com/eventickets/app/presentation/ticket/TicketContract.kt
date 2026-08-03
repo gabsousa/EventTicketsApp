@@ -1,6 +1,9 @@
 package com.eventickets.app.presentation.ticket
 
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import com.eventickets.app.R
 import com.eventickets.app.core.ui.UiText
 import com.eventickets.app.core.ui.cityLabel
 
@@ -17,9 +20,9 @@ data class TicketUi(
     val isCancelled: Boolean,
 )
 
-enum class TicketTab(val label: String) {
-    PURCHASED("Comprados"),
-    CANCELLED("Cancelados"),
+enum class TicketTab(@StringRes val labelRes: Int) {
+    PURCHASED(R.string.tab_purchased),
+    CANCELLED(R.string.tab_cancelled),
 }
 
 @Immutable
@@ -37,7 +40,7 @@ data class TicketUiState(
 ) {
     /** Rótulo exibido no [FilterHeader][com.eventickets.app.core.designsystem.component.FilterHeader]. */
     val cityLabel: String
-        get() = cityLabel(selectedCityName)
+        @Composable get() = cityLabel(selectedCityName)
 
     /** Lista da aba atualmente selecionada — a tela nunca decide qual lista mostrar. */
     val visibleTickets: List<TicketUi>
