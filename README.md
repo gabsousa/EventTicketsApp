@@ -133,7 +133,7 @@ ingressos (Eventim, Fever e Sympla), seguido de rascunho em papel e prototipaç�
 </details>
 
 > 📄 Os principais prompts de IA usados para acelerar esse processo estão documentados em
-> [`docs/arquivos/principais prompts.pdf`](<docs/arquivos/principais prompts.pdf>).
+> [`docs/files/principais prompts.pdf`](<docs/files/principais prompts.pdf>).
 
 ---
 
@@ -163,8 +163,10 @@ ingressos (Eventim, Fever e Sympla), seguido de rascunho em papel e prototipaç�
 - **Dados locais:** DataStore Preferences (cidade selecionada, ordenação da busca)
 - **Autenticação:** Firebase Authentication + Firestore
 - **Pagamento:** Cielo LIO via deep link e callback `order://response`
-- **Rede:** Retrofit, OkHttp, Kotlin Serialization
-- **Testes:** JUnit, Coroutines Test, Turbine, Koin Test
+- **Serialização:** Kotlin Serialization (payloads do gateway Cielo)
+- **Animações:** Lottie Compose
+- **Observabilidade:** Firebase Crashlytics
+- **Testes:** JUnit, Coroutines Test, Turbine, Koin Test, MockK
 
 </details>
 
@@ -189,7 +191,7 @@ ingressos (Eventim, Fever e Sympla), seguido de rascunho em papel e prototipaç�
 1. Clone o repositório e abra o projeto no Android Studio.
 2. Aguarde o Gradle sincronizar.
 3. **Instale o Simulador Cielo LIO** no mesmo dispositivo/emulador em que o app vai rodar — passo a passo completo na [próxima seção](#-instalando-o-simulador-cielo-lio-obrigatório). Sem isso o checkout falha com `ActivityNotFoundException`.
-6. Rode o módulo `app` em um dispositivo ou emulador.
+4. Rode o módulo `app` em um dispositivo ou emulador.
 
 ### Gerando APK debug
 
@@ -571,8 +573,16 @@ Implementado:
 
 Pendente de refinamento:
 
-- Gerar bitmap real do QR Code.
-- Expandir catálogo para API remota.
+- **Automação de CI/CD**: build, lint e suíte de testes ainda rodam manualmente a cada
+  alteração; integrar GitHub Actions traria feedback automático em todo PR.
+- **Testes instrumentados/UI**: as dependências de Espresso e Compose UI Testing já estão
+  configuradas no projeto — escrever os testes de fato é o próximo passo natural para
+  cobrir os fluxos ponta a ponta direto na tela.
+- **Paginação nas consultas ao Firestore**: home, busca e catálogo hoje trazem a coleção
+  inteira de uma vez; adicionar paginação (`limit`/`startAfter`) prepara o app para escalar
+  com uma base maior de eventos.
+- **Análise estática de código**: incorporar detekt/ktlint padronizaria o estilo e
+  pegaria problemas cedo, especialmente valioso se o time crescer.
 
 ---
 
@@ -587,7 +597,36 @@ Pendente de refinamento:
 
 ## 🛣️ Roadmap Natural
 
-- Evoluir o catálogo local para uma API remota mantendo os mesmos use cases.
-- Expandir tipos/lotes de ingresso por evento.
-- Persistir informações de auditoria do gateway em um modelo separado, se necessário.
-- Gerar o bitmap real do QR Code a partir do payload de cada compra.
+Pontos já mapeados como evolução natural do projeto — documentá-los aqui deixa claro o que
+já foi pensado e priorizado, mesmo antes de virar código.
+
+**Técnico**
+
+- Expandir o catálogo com múltiplos lotes/tipos de ingresso por evento (ex. "Pista" e
+  "VIP" com preços diferentes) — o domínio já trabalha com `List<TicketType>`, falta o
+  Firestore modelar lotes reais em vez de um único preço por evento (passo a passo em
+  [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md#como-o-catálogo-poderia-evoluir-para-múltiplos-lotes-de-ingresso)).
+- Persistir os dados retornados pelo gateway de pagamento (NSU, TID, código de autorização)
+  em um modelo de auditoria separado — `PaymentInfo` já existe no domínio pronto para isso,
+  só falta ser gravado; também é pré-requisito para suportar estorno de verdade.
+- Evoluir do acesso direto ao Firestore para uma API própria, caso regras de negócio mais
+  complexas ou um painel administrativo de eventos passem a ser necessários.
+- Suportar múltiplos idiomas, reaproveitando a mesma estrutura de `strings.xml` já usada em
+  todo o app.
+- Toggle manual de tema claro/escuro — o parâmetro já existe em `EventTicketsTheme`, hoje
+  segue apenas a preferência do sistema.
+- Notificações push via Firebase Cloud Messaging, para lembrete de evento e atualização de
+  status de compra.
+
+**Funcional**
+
+- Edição de perfil (nome, foto, senha) — hoje a tela de perfil só exibe dados do usuário e
+  permite logout.
+- Favoritos/lista de desejos de eventos.
+- Filtros avançados na busca (categoria, faixa de preço, data), além da ordenação já
+  existente.
+- Estorno de pagamento integrado ao cancelamento de ingresso, uma vez persistidos os dados
+  do gateway (item técnico acima).
+- Suporte a múltiplos gateways de pagamento — a arquitetura já isola isso atrás de
+  `PaymentGateway`, então adicionar um segundo provedor não exige tocar em UseCase nem em
+  tela.
