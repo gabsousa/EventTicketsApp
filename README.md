@@ -77,11 +77,11 @@ https://github.com/user-attachments/assets/seu-video-ou-gif
 Os desenhos ajudam a explicar as primeiras decisoes de fluxo, hierarquia de informacao e
 composicao das telas.
 
-`docs/images/img.png`
+[`docs/images/img.png`]
 
 ### Prototipo no Figma
 
-`docs/images/img.png`
+[`docs/images/img.png`]
 
 Link do Figma:
 
