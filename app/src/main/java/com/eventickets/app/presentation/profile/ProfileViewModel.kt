@@ -39,17 +39,20 @@ class ProfileViewModel(
         loadUser()
     }
 
-    fun onEvent(event: ProfileEvent) {
-        when (event) {
-            ProfileEvent.Retry -> onRetry()
-            ProfileEvent.LogoutClicked -> _uiState.value = _uiState.value.copy(showLogoutDialog = true)
-            ProfileEvent.LogoutDismissed -> _uiState.value = _uiState.value.copy(showLogoutDialog = false)
-            ProfileEvent.LogoutConfirmed -> performLogout()
-        }
+    fun onLogoutClicked() {
+        _uiState.value = _uiState.value.copy(showLogoutDialog = true)
+    }
+
+    fun onLogoutDismissed() {
+        _uiState.value = _uiState.value.copy(showLogoutDialog = false)
+    }
+
+    fun onLogoutConfirmed() {
+        performLogout()
     }
 
     /** Sessão expirada: recarregar não resolveria nada (a causa não é transiente) — vai direto pro Login. */
-    private fun onRetry() {
+    fun onRetry() {
         if (_uiState.value.sessionExpired) emit(ProfileEffect.NavigateToLogin) else loadUser()
     }
 

@@ -69,11 +69,20 @@ fun PaymentRoute(
         }
     }
 
-    PaymentScreen(state = state, onEvent = viewModel::onEvent)
+    PaymentScreen(
+        state = state,
+        onMethodSelected = viewModel::onMethodSelected,
+        onInstallmentsSelected = viewModel::onInstallmentsSelected,
+        onPayClicked = viewModel::onPayClicked,
+        onBackClicked = viewModel::onBackClicked,
+        onErrorDismissed = viewModel::onErrorDismissed,
+        onRetryLoadBuyer = viewModel::onRetryLoadBuyer,
+        onReauthenticateClicked = viewModel::onReauthenticateClicked,
+    )
 }
 
 /**
- * Stateless: recebe estado + um único callback de eventos.
+ * Stateless: recebe estado + callbacks individuais por ação.
  *
  * Enquanto [PaymentUiState.isProcessing] é verdadeiro: o botão de pagar fica desabilitado,
  * o back do sistema é ignorado ([BackHandler]) e um [LoadingOverlay] cobre a tela inteira —
@@ -90,7 +99,13 @@ fun PaymentRoute(
 @Composable
 fun PaymentScreen(
     state: PaymentUiState,
-    onEvent: (PaymentEvent) -> Unit,
+    onMethodSelected: (PaymentMethod) -> Unit,
+    onInstallmentsSelected: (Int) -> Unit,
+    onPayClicked: () -> Unit,
+    onBackClicked: () -> Unit,
+    onErrorDismissed: () -> Unit,
+    onRetryLoadBuyer: () -> Unit,
+    onReauthenticateClicked: () -> Unit,
 ) {
     BackHandler(enabled = state.isProcessing) {
         // Consome o back do sistema: nenhuma interação é permitida durante o processamento.
@@ -102,8 +117,8 @@ fun PaymentScreen(
             title = stringResource(R.string.payment_error_title),
             message = failure.message.asString(),
             confirmText = stringResource(R.string.action_ok),
-            onConfirm = { onEvent(PaymentEvent.ErrorDismissed) },
-            onDismiss = { onEvent(PaymentEvent.ErrorDismissed) },
+            onConfirm = onErrorDismissed,
+            onDismiss = onErrorDismissed,
         )
     }
 
@@ -112,12 +127,12 @@ fun PaymentScreen(
             topBar = {
                 AppTopBar(
                     title = stringResource(R.string.payment_title_topbar),
-                    onNavigateBack = { onEvent(PaymentEvent.BackClicked) })
+                    onNavigateBack = onBackClicked)
             },
             bottomBar = {
                 PrimaryButton(
                     text = stringResource(R.string.action_pay_cielo),
-                    onClick = { onEvent(PaymentEvent.PayClicked) },
+                    onClick = onPayClicked,
                     enabled = state.canPay,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -152,8 +167,8 @@ fun PaymentScreen(
                     SectionTitle(text = stringResource(R.string.section_buyer), style = MaterialTheme.typography.titleMedium)
                     BuyerSection(
                         buyer = state.buyer,
-                        onRetry = { onEvent(PaymentEvent.RetryLoadBuyer) },
-                        onReauthenticate = { onEvent(PaymentEvent.ReauthenticateClicked) },
+                        onRetry = onRetryLoadBuyer,
+                        onReauthenticate = onReauthenticateClicked,
                     )
                 }
 
@@ -173,12 +188,12 @@ fun PaymentScreen(
                         )
                         PaymentMethodSelector(
                             selected = state.selectedMethod,
-                            onSelected = { onEvent(PaymentEvent.MethodSelected(it)) },
+                            onSelected = onMethodSelected,
                         )
                         if (state.selectedMethod == PaymentMethod.CREDIT_CARD) {
                             InstallmentsDropdown(
                                 selected = state.installments,
-                                onSelected = { onEvent(PaymentEvent.InstallmentsSelected(it)) },
+                                onSelected = onInstallmentsSelected,
                             )
                         }
                     }
@@ -367,7 +382,13 @@ private fun PaymentScreenPreview() {
                     photoUrl = null,
                 ),
             ),
-            onEvent = {},
+            onMethodSelected = {},
+            onInstallmentsSelected = {},
+            onPayClicked = {},
+            onBackClicked = {},
+            onErrorDismissed = {},
+            onRetryLoadBuyer = {},
+            onReauthenticateClicked = {},
         )
     }
 }
@@ -383,7 +404,13 @@ private fun PaymentScreenBuyerLoadingPreview() {
                 totalText = "R$ 240,00",
                 buyer = BuyerStatus.Loading,
             ),
-            onEvent = {},
+            onMethodSelected = {},
+            onInstallmentsSelected = {},
+            onPayClicked = {},
+            onBackClicked = {},
+            onErrorDismissed = {},
+            onRetryLoadBuyer = {},
+            onReauthenticateClicked = {},
         )
     }
 }
@@ -399,7 +426,13 @@ private fun PaymentScreenBuyerErrorPreview() {
                 totalText = "R$ 240,00",
                 buyer = BuyerStatus.Error(UiText.Dynamic("Não foi possível carregar seus dados.")),
             ),
-            onEvent = {},
+            onMethodSelected = {},
+            onInstallmentsSelected = {},
+            onPayClicked = {},
+            onBackClicked = {},
+            onErrorDismissed = {},
+            onRetryLoadBuyer = {},
+            onReauthenticateClicked = {},
         )
     }
 }
@@ -415,7 +448,13 @@ private fun PaymentScreenBuyerSessionExpiredPreview() {
                 totalText = "R$ 240,00",
                 buyer = BuyerStatus.SessionExpired(UiText.Dynamic("Sua sessão expirou. Faça login novamente.")),
             ),
-            onEvent = {},
+            onMethodSelected = {},
+            onInstallmentsSelected = {},
+            onPayClicked = {},
+            onBackClicked = {},
+            onErrorDismissed = {},
+            onRetryLoadBuyer = {},
+            onReauthenticateClicked = {},
         )
     }
 }
@@ -437,7 +476,13 @@ private fun PaymentScreenProcessingPreview() {
                 ),
                 status = PaymentStatus.Loading,
             ),
-            onEvent = {},
+            onMethodSelected = {},
+            onInstallmentsSelected = {},
+            onPayClicked = {},
+            onBackClicked = {},
+            onErrorDismissed = {},
+            onRetryLoadBuyer = {},
+            onReauthenticateClicked = {},
         )
     }
 }
@@ -461,7 +506,13 @@ private fun PaymentScreenErrorPreview() {
                     UiText.Dynamic("Pagamento recusado. Tente outro método."),
                 ),
             ),
-            onEvent = {},
+            onMethodSelected = {},
+            onInstallmentsSelected = {},
+            onPayClicked = {},
+            onBackClicked = {},
+            onErrorDismissed = {},
+            onRetryLoadBuyer = {},
+            onReauthenticateClicked = {},
         )
     }
 }

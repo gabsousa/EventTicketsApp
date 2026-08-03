@@ -70,18 +70,29 @@ fun SearchRoute(
         }
     }
 
-    SearchScreen(state = state, onEvent = viewModel::onEvent)
+    SearchScreen(
+        state = state,
+        onQueryChanged = viewModel::onQueryChanged,
+        onSortOrderChanged = viewModel::onSortOrderChanged,
+        onRetry = viewModel::onRetry,
+        onCityClicked = viewModel::onCityClicked,
+        onEventClicked = viewModel::onEventClicked,
+    )
 }
 
 /**
- * Stateless: recebe estado + um único callback de eventos. 100% previewável.
+ * Stateless: recebe estado + callbacks individuais por ação. 100% previewável.
  * Sem TopAppBar — reutiliza o mesmo [FilterHeader] da Home, já que a Search também faz
  * parte da Bottom Navigation.
  */
 @Composable
 fun SearchScreen(
     state: SearchUiState,
-    onEvent: (SearchEvent) -> Unit,
+    onQueryChanged: (String) -> Unit,
+    onSortOrderChanged: (SortOrder) -> Unit,
+    onRetry: () -> Unit,
+    onCityClicked: () -> Unit,
+    onEventClicked: (String) -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         Box(
@@ -92,7 +103,7 @@ fun SearchScreen(
         ) {
             FilterHeader(
                 cityName = state.cityLabel,
-                onClick = { onEvent(SearchEvent.CityClicked) },
+                onClick = onCityClicked,
             )
         }
 
@@ -106,12 +117,12 @@ fun SearchScreen(
         ) {
             AppSearchBar(
                 query = state.query,
-                onQueryChange = { onEvent(SearchEvent.QueryChanged(it)) },
+                onQueryChange = onQueryChanged,
                 modifier = Modifier.weight(1f),
             )
             SortButton(
                 selected = state.sortOrder,
-                onSelected = { onEvent(SearchEvent.SortOrderChanged(it)) },
+                onSelected = onSortOrderChanged,
             )
         }
 
@@ -124,7 +135,7 @@ fun SearchScreen(
                     val errorMessage = rememberSticky(state.errorMessage)
                     ErrorView(
                         message = errorMessage?.asString().orEmpty(),
-                        onRetry = { onEvent(SearchEvent.Retry) },
+                        onRetry = onRetry,
                         animationRes = errorMessage.toErrorAnimationRes(),
                         retryLoading = state.isLoading,
                     )
@@ -133,7 +144,7 @@ fun SearchScreen(
                     title = stringResource(R.string.search_empty_title),
                     subtitle = stringResource(R.string.search_empty_subtitle),
                 )
-                SearchContentKind.RESULTS -> SearchResults(state = state, onEvent = onEvent)
+                SearchContentKind.RESULTS -> SearchResults(state = state, onEventClicked = onEventClicked)
             }
         }
     }
@@ -215,7 +226,7 @@ private fun SortButton(
 @Composable
 private fun SearchResults(
     state: SearchUiState,
-    onEvent: (SearchEvent) -> Unit,
+    onEventClicked: (String) -> Unit,
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -229,7 +240,7 @@ private fun SearchResults(
                 dateText = event.dateText,
                 venueText = event.venueText,
                 priceText = event.priceText,
-                onClick = { onEvent(SearchEvent.EventClicked(event.id)) },
+                onClick = { onEventClicked(event.id) },
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -255,7 +266,11 @@ private fun SearchScreenPreview() {
                 results = listOf(sample),
                 hasSearched = true,
             ),
-            onEvent = {},
+            onQueryChanged = {},
+            onSortOrderChanged = {},
+            onRetry = {},
+            onCityClicked = {},
+            onEventClicked = {},
         )
     }
 }
@@ -270,7 +285,11 @@ private fun SearchScreenEmptyPreview() {
                 selectedCityName = null,
                 hasSearched = true,
             ),
-            onEvent = {},
+            onQueryChanged = {},
+            onSortOrderChanged = {},
+            onRetry = {},
+            onCityClicked = {},
+            onEventClicked = {},
         )
     }
 }

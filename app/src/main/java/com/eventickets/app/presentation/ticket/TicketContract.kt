@@ -53,15 +53,6 @@ data class TicketUiState(
         get() = !isLoading && errorMessage == null && visibleTickets.isEmpty()
 }
 
-sealed interface TicketEvent {
-    data object Retry : TicketEvent
-    data object CityClicked : TicketEvent
-    data class TabSelected(val tab: TicketTab) : TicketEvent
-    data class CancelClicked(val ticketId: String) : TicketEvent
-    data object CancelDismissed : TicketEvent
-    data object CancelConfirmed : TicketEvent
-}
-
 sealed interface TicketEffect {
     data object OpenCityPicker : TicketEffect
     data class ShowCancelError(val message: UiText) : TicketEffect

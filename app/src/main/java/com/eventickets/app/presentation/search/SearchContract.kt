@@ -30,14 +30,6 @@ data class SearchUiState(
         @Composable get() = cityLabel(selectedCityName)
 }
 
-sealed interface SearchEvent {
-    data class QueryChanged(val query: String) : SearchEvent
-    data class SortOrderChanged(val sortOrder: SortOrder) : SearchEvent
-    data object Retry : SearchEvent
-    data object CityClicked : SearchEvent
-    data class EventClicked(val eventId: String) : SearchEvent
-}
-
 sealed interface SearchEffect {
     data class OpenEventDetails(val eventId: String) : SearchEffect
     data object OpenCityPicker : SearchEffect

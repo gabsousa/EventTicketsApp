@@ -51,13 +51,27 @@ fun RegisterRoute(
         }
     }
 
-    RegisterScreen(state = state, onEvent = viewModel::onEvent)
+    RegisterScreen(
+        state = state,
+        onNameChanged = viewModel::onNameChanged,
+        onEmailChanged = viewModel::onEmailChanged,
+        onPasswordChanged = viewModel::onPasswordChanged,
+        onRegisterClicked = viewModel::onRegisterClicked,
+        onBackClicked = viewModel::onBackClicked,
+        onErrorDismissed = viewModel::onErrorDismissed,
+    )
 }
 
+/** Stateless: recebe estado + callbacks individuais por ação. Toda decisão fica na ViewModel. */
 @Composable
 fun RegisterScreen(
     state: RegisterUiState,
-    onEvent: (RegisterEvent) -> Unit,
+    onNameChanged: (String) -> Unit,
+    onEmailChanged: (String) -> Unit,
+    onPasswordChanged: (String) -> Unit,
+    onRegisterClicked: () -> Unit,
+    onBackClicked: () -> Unit,
+    onErrorDismissed: () -> Unit,
 ) {
     BackHandler(enabled = state.isLoading) {
         // Consome o back do sistema: não deixa interromper o cadastro em andamento.
@@ -68,8 +82,8 @@ fun RegisterScreen(
             title = stringResource(R.string.register_error_title),
             message = state.errorMessage.asString(),
             confirmText = stringResource(R.string.action_ok),
-            onConfirm = { onEvent(RegisterEvent.ErrorDismissed) },
-            onDismiss = { onEvent(RegisterEvent.ErrorDismissed) },
+            onConfirm = onErrorDismissed,
+            onDismiss = onErrorDismissed,
         )
     }
 
@@ -78,7 +92,7 @@ fun RegisterScreen(
         topBar = {
             AppTopBar(
                 title = stringResource(R.string.register_title_topbar),
-                onNavigateBack = { onEvent(RegisterEvent.BackClicked) },
+                onNavigateBack = onBackClicked,
             )
         },
     ) { padding ->
@@ -90,7 +104,7 @@ fun RegisterScreen(
         ) {
             OutlinedTextField(
                 value = state.name,
-                onValueChange = { onEvent(RegisterEvent.NameChanged(it)) },
+                onValueChange = onNameChanged,
                 label = { Text(stringResource(R.string.label_full_name)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
@@ -103,7 +117,7 @@ fun RegisterScreen(
 
             OutlinedTextField(
                 value = state.email,
-                onValueChange = { onEvent(RegisterEvent.EmailChanged(it)) },
+                onValueChange = onEmailChanged,
                 label = { Text(stringResource(R.string.label_email)) },
                 singleLine = true,
                 modifier = Modifier
@@ -119,7 +133,7 @@ fun RegisterScreen(
 
             OutlinedTextField(
                 value = state.password,
-                onValueChange = { onEvent(RegisterEvent.PasswordChanged(it)) },
+                onValueChange = onPasswordChanged,
                 label = { Text(stringResource(R.string.label_password)) },
                 supportingText = { Text(stringResource(R.string.password_min_length_hint)) },
                 singleLine = true,
@@ -137,7 +151,7 @@ fun RegisterScreen(
 
             PrimaryButton(
                 text = stringResource(R.string.action_create_account),
-                onClick = { onEvent(RegisterEvent.RegisterClicked) },
+                onClick = onRegisterClicked,
                 enabled = state.canSubmit,
                 loading = state.isLoading,
                 modifier = Modifier
@@ -152,7 +166,15 @@ fun RegisterScreen(
 @Composable
 private fun RegisterScreenPreview() {
     EventTicketsTheme {
-        RegisterScreen(state = RegisterUiState(), onEvent = {})
+        RegisterScreen(
+            state = RegisterUiState(),
+            onNameChanged = {},
+            onEmailChanged = {},
+            onPasswordChanged = {},
+            onRegisterClicked = {},
+            onBackClicked = {},
+            onErrorDismissed = {},
+        )
     }
 }
 
@@ -166,7 +188,12 @@ private fun RegisterScreenFilledPreview() {
                 email = "ana.silva@email.com",
                 password = "123456",
             ),
-            onEvent = {},
+            onNameChanged = {},
+            onEmailChanged = {},
+            onPasswordChanged = {},
+            onRegisterClicked = {},
+            onBackClicked = {},
+            onErrorDismissed = {},
         )
     }
 }

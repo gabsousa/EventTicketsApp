@@ -59,18 +59,25 @@ fun HomeRoute(
         }
     }
 
-    HomeScreen(state = state, onEvent = viewModel::onEvent)
+    HomeScreen(
+        state = state,
+        onRetry = viewModel::onRetry,
+        onCityClicked = viewModel::onCityClicked,
+        onEventClicked = viewModel::onEventClicked,
+    )
 }
 
 /**
- * Stateless: recebe estado + um único callback de eventos. 100% previewável.
+ * Stateless: recebe estado + callbacks individuais por ação. 100% previewável.
  * Sem TopAppBar — o topo é só o [FilterHeader] centralizado como uma pílula, já que a Home
  * faz parte da Bottom Navigation.
  */
 @Composable
 fun HomeScreen(
     state: HomeUiState,
-    onEvent: (HomeEvent) -> Unit,
+    onRetry: () -> Unit,
+    onCityClicked: () -> Unit,
+    onEventClicked: (String) -> Unit,
 ) {
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
         Column(
@@ -86,7 +93,7 @@ fun HomeScreen(
             ) {
                 FilterHeader(
                     cityName = state.cityLabel,
-                    onClick = { onEvent(HomeEvent.CityClicked) },
+                    onClick = onCityClicked,
                 )
             }
 
@@ -110,7 +117,7 @@ fun HomeScreen(
                             ErrorView(
                                 message = errorMessage?.asString().orEmpty(),
                                 modifier = Modifier.padding(bottom = padding.calculateBottomPadding()),
-                                onRetry = { onEvent(HomeEvent.Retry) },
+                                onRetry = onRetry,
                                 animationRes = errorMessage.toErrorAnimationRes(),
                                 retryLoading = state.isLoading,
                             )
@@ -124,7 +131,7 @@ fun HomeScreen(
 
                         HomeContentKind.CONTENT -> HomeContent(
                             state = state,
-                            onEvent = onEvent,
+                            onEventClicked = onEventClicked,
                             contentPadding = PaddingValues(bottom = padding.calculateBottomPadding()),
                         )
                     }
@@ -154,7 +161,7 @@ private val HomeUiState.contentKind: HomeContentKind
 @Composable
 private fun HomeContent(
     state: HomeUiState,
-    onEvent: (HomeEvent) -> Unit,
+    onEventClicked: (String) -> Unit,
     contentPadding: PaddingValues,
 ) {
     LazyVerticalGrid(
@@ -183,7 +190,7 @@ private fun HomeContent(
                             priceText = it.priceText
                         )
                     },
-                    onBannerClick = { onEvent(HomeEvent.EventClicked(it)) },
+                    onBannerClick = onEventClicked,
                 )
             }
         }
@@ -199,7 +206,7 @@ private fun HomeContent(
                     dateText = event.dateText,
                     venueText = event.venueText,
                     priceText = event.priceText,
-                    onClick = { onEvent(HomeEvent.EventClicked(event.id)) },
+                    onClick = { onEventClicked(event.id) },
                 )
             }
         }
@@ -224,7 +231,9 @@ private fun HomeScreenPreview() {
                 featured = listOf(sample, sample.copy(id = "2")),
                 events = listOf(sample.copy(id = "3"), sample.copy(id = "4")),
             ),
-            onEvent = {},
+            onRetry = {},
+            onCityClicked = {},
+            onEventClicked = {},
         )
     }
 }
@@ -247,7 +256,9 @@ private fun HomeScreenAllCitiesPreview() {
                 featured = listOf(sample),
                 events = listOf(sample.copy(id = "2"), sample.copy(id = "3")),
             ),
-            onEvent = {},
+            onRetry = {},
+            onCityClicked = {},
+            onEventClicked = {},
         )
     }
 }

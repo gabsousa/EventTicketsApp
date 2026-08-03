@@ -59,25 +59,25 @@ class SearchViewModel(
         observeSortOrderPreference()
     }
 
-    fun onEvent(event: SearchEvent) {
-        when (event) {
-            is SearchEvent.QueryChanged -> onQueryChanged(event.query)
-            is SearchEvent.SortOrderChanged -> onSortOrderChanged(event.sortOrder)
-            SearchEvent.Retry -> runSearch(queryFlow.value)
-            SearchEvent.CityClicked -> emit(SearchEffect.OpenCityPicker)
-            is SearchEvent.EventClicked -> {
-                analytics.logSelectEvent(event.eventId)
-                emit(SearchEffect.OpenEventDetails(event.eventId))
-            }
-        }
+    fun onRetry() {
+        runSearch(queryFlow.value)
     }
 
-    private fun onQueryChanged(query: String) {
+    fun onCityClicked() {
+        emit(SearchEffect.OpenCityPicker)
+    }
+
+    fun onEventClicked(eventId: String) {
+        analytics.logSelectEvent(eventId)
+        emit(SearchEffect.OpenEventDetails(eventId))
+    }
+
+    fun onQueryChanged(query: String) {
         _uiState.value = _uiState.value.copy(query = query)
         queryFlow.value = query
     }
 
-    private fun onSortOrderChanged(order: SortOrder) {
+    fun onSortOrderChanged(order: SortOrder) {
         analytics.logFilterEvent("sort_order", order.name)
         _uiState.value = _uiState.value.copy(
             sortOrder = order,

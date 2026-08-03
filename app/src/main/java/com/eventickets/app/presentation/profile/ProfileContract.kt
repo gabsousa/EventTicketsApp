@@ -18,13 +18,6 @@ data class ProfileUiState(
     val sessionExpired: Boolean = false,
 )
 
-sealed interface ProfileEvent {
-    data object Retry : ProfileEvent
-    data object LogoutClicked : ProfileEvent
-    data object LogoutConfirmed : ProfileEvent
-    data object LogoutDismissed : ProfileEvent
-}
-
 sealed interface ProfileEffect {
     /** Disparado tanto quando não há sessão ativa quanto após um logout confirmado. */
     data object NavigateToLogin : ProfileEffect

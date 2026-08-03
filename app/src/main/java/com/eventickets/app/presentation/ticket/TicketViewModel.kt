@@ -61,26 +61,36 @@ class TicketViewModel(
         }
     }
 
-    fun onEvent(event: TicketEvent) {
-        when (event) {
-            // Reassina o listener: um erro anterior (ex.: índice do Firestore faltando) fechou
-            // o Flow — a única forma de voltar a observar é criar uma nova assinatura.
-            TicketEvent.Retry -> {
-                // Mantém o `errorMessage` anterior durante o retry (só o sucesso ou uma nova
-                // falha o substitui) para a tela continuar mostrando o ErrorView com o botão em
-                // loading, em vez de trocar para o skeleton.
-                _uiState.value = _uiState.value.copy(isLoading = true)
-                observeTickets()
-            }
-            TicketEvent.CityClicked -> emit(TicketEffect.OpenCityPicker)
-            is TicketEvent.TabSelected ->
-                _uiState.value = _uiState.value.copy(selectedTab = event.tab)
-            is TicketEvent.CancelClicked ->
-                _uiState.value = _uiState.value.copy(ticketPendingCancelId = event.ticketId)
-            TicketEvent.CancelDismissed ->
-                _uiState.value = _uiState.value.copy(ticketPendingCancelId = null)
-            TicketEvent.CancelConfirmed -> confirmCancel()
-        }
+    /**
+     * Reassina o listener: um erro anterior (ex.: índice do Firestore faltando) fechou o Flow —
+     * a única forma de voltar a observar é criar uma nova assinatura.
+     */
+    fun onRetry() {
+        // Mantém o `errorMessage` anterior durante o retry (só o sucesso ou uma nova falha o
+        // substitui) para a tela continuar mostrando o ErrorView com o botão em loading, em vez
+        // de trocar para o skeleton.
+        _uiState.value = _uiState.value.copy(isLoading = true)
+        observeTickets()
+    }
+
+    fun onCityClicked() {
+        emit(TicketEffect.OpenCityPicker)
+    }
+
+    fun onTabSelected(tab: TicketTab) {
+        _uiState.value = _uiState.value.copy(selectedTab = tab)
+    }
+
+    fun onCancelClicked(ticketId: String) {
+        _uiState.value = _uiState.value.copy(ticketPendingCancelId = ticketId)
+    }
+
+    fun onCancelDismissed() {
+        _uiState.value = _uiState.value.copy(ticketPendingCancelId = null)
+    }
+
+    fun onCancelConfirmed() {
+        confirmCancel()
     }
 
     private fun observeTickets() {

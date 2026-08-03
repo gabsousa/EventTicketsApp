@@ -22,10 +22,8 @@ class PurchaseSuccessViewModel(
         analytics.logOpenPurchaseSuccess()
     }
 
-    fun onEvent(event: PurchaseSuccessEvent) {
-        when (event) {
-            PurchaseSuccessEvent.ViewTicketsClicked -> emit(PurchaseSuccessEffect.OpenTickets)
-        }
+    fun onViewTicketsClicked() {
+        emit(PurchaseSuccessEffect.OpenTickets)
     }
 
     private fun emit(effect: PurchaseSuccessEffect) {

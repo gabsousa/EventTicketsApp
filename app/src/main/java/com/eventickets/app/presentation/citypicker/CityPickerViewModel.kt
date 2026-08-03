@@ -46,17 +46,19 @@ class CityPickerViewModel(
         load()
     }
 
-    fun onEvent(event: CityPickerEvent) {
-        when (event) {
-            CityPickerEvent.Retry -> load()
-            CityPickerEvent.BackClicked -> emit(CityPickerEffect.NavigateBack)
-            is CityPickerEvent.QueryChanged -> onQueryChanged(event.query)
-            is CityPickerEvent.CitySelected -> onCitySelected(event.cityId)
-            CityPickerEvent.AllPlacesSelected -> onCitySelected(cityId = null)
-        }
+    fun onRetry() {
+        load()
     }
 
-    private fun onQueryChanged(query: String) {
+    fun onBackClicked() {
+        emit(CityPickerEffect.NavigateBack)
+    }
+
+    fun onAllPlacesSelected() {
+        onCitySelected(cityId = null)
+    }
+
+    fun onQueryChanged(query: String) {
         _uiState.value = _uiState.value.copy(
             query = query,
             cities = allCities.filterByQuery(query).map { it.toUi() },
@@ -64,10 +66,10 @@ class CityPickerViewModel(
     }
 
     /**
-     * O evento carrega só o id (como em `HomeEvent.EventClicked`) — a tela não deveria
+     * Recebe só o id (como em `HomeViewModel.onEventClicked`) — a tela não deveria
      * precisar conhecer o modelo de domínio [City] para disparar uma seleção.
      */
-    private fun onCitySelected(cityId: String?) {
+    fun onCitySelected(cityId: String?) {
         viewModelScope.launch {
             val city = cityId?.let { id -> allCities.firstOrNull { it.id == id } }
             analytics.logSelectCity(cityId)

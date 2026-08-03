@@ -72,7 +72,14 @@ fun EventDetailsRoute(
         }
     }
 
-    EventDetailsScreen(state = state, onEvent = viewModel::onEvent)
+    EventDetailsScreen(
+        state = state,
+        onRetry = viewModel::onRetry,
+        onBackClicked = viewModel::onBackClicked,
+        onIncrementTicket = viewModel::onIncrementTicket,
+        onDecrementTicket = viewModel::onDecrementTicket,
+        onCheckoutClicked = viewModel::onCheckoutClicked,
+    )
 }
 
 /**
@@ -84,7 +91,11 @@ fun EventDetailsRoute(
 @Composable
 fun EventDetailsScreen(
     state: EventDetailsUiState,
-    onEvent: (EventDetailsEvent) -> Unit,
+    onRetry: () -> Unit,
+    onBackClicked: () -> Unit,
+    onIncrementTicket: (String) -> Unit,
+    onDecrementTicket: (String) -> Unit,
+    onCheckoutClicked: () -> Unit,
 ) {
     Scaffold(
         bottomBar = {
@@ -94,7 +105,7 @@ fun EventDetailsScreen(
                 visible = state.header != null,
                 enter = fadeIn(tween(DURATION_MS)) + expandVertically(tween(DURATION_MS)),
             ) {
-                CheckoutBar(state = state, onEvent = onEvent)
+                CheckoutBar(state = state, onCheckoutClicked = onCheckoutClicked)
             }
         },
     ) { padding ->
@@ -106,7 +117,7 @@ fun EventDetailsScreen(
             when {
                 state.errorMessage != null -> ErrorView(
                     message = state.errorMessage.asString(),
-                    onRetry = { onEvent(EventDetailsEvent.Retry) },
+                    onRetry = onRetry,
                     animationRes = state.errorMessage.toErrorAnimationRes(),
                     retryLoading = state.isLoading,
                 )
@@ -118,14 +129,18 @@ fun EventDetailsScreen(
                 enter = fadeIn(tween(DURATION_MS)) +
                     slideInVertically(tween(DURATION_MS)) { it / 12 },
             ) {
-                DetailsContent(state = state, onEvent = onEvent)
+                DetailsContent(
+                    state = state,
+                    onIncrementTicket = onIncrementTicket,
+                    onDecrementTicket = onDecrementTicket,
+                )
             }
 
             // Sempre visível — inclusive em loading/erro, quando ainda não há imagem de destaque
             // por trás dele: sem isso, um erro no carregamento (ex.: sem conexão) prendia o
             // usuário na tela, sem nenhuma forma visível de voltar.
             FloatingBackButton(
-                onClick = { onEvent(EventDetailsEvent.BackClicked) },
+                onClick = onBackClicked,
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(MaterialTheme.spacing.space16),
@@ -164,7 +179,8 @@ private fun FloatingBackButton(
 @Composable
 private fun DetailsContent(
     state: EventDetailsUiState,
-    onEvent: (EventDetailsEvent) -> Unit,
+    onIncrementTicket: (String) -> Unit,
+    onDecrementTicket: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val header = state.header ?: return
@@ -237,7 +253,11 @@ private fun DetailsContent(
         }
 
         items(state.ticketRows, key = { it.id }) { row ->
-            TicketTypeRow(row = row, onEvent = onEvent)
+            TicketTypeRow(
+                row = row,
+                onIncrementTicket = onIncrementTicket,
+                onDecrementTicket = onDecrementTicket,
+            )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
     }
@@ -246,7 +266,8 @@ private fun DetailsContent(
 @Composable
 private fun TicketTypeRow(
     row: TicketRowUi,
-    onEvent: (EventDetailsEvent) -> Unit,
+    onIncrementTicket: (String) -> Unit,
+    onDecrementTicket: (String) -> Unit,
 ) {
     Row(
         modifier = Modifier
@@ -276,8 +297,8 @@ private fun TicketTypeRow(
         }
         QuantitySelector(
             quantity = row.quantity,
-            onIncrement = { onEvent(EventDetailsEvent.IncrementTicket(row.id)) },
-            onDecrement = { onEvent(EventDetailsEvent.DecrementTicket(row.id)) },
+            onIncrement = { onIncrementTicket(row.id) },
+            onDecrement = { onDecrementTicket(row.id) },
             canIncrement = row.canIncrement,
             canDecrement = row.canDecrement,
         )
@@ -287,7 +308,7 @@ private fun TicketTypeRow(
 @Composable
 private fun CheckoutBar(
     state: EventDetailsUiState,
-    onEvent: (EventDetailsEvent) -> Unit,
+    onCheckoutClicked: () -> Unit,
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surface,
@@ -310,7 +331,7 @@ private fun CheckoutBar(
             }
             PrimaryButton(
                 text = stringResource(R.string.action_buy_now),
-                onClick = { onEvent(EventDetailsEvent.CheckoutClicked) },
+                onClick = onCheckoutClicked,
                 enabled = state.canCheckout,
             )
         }
@@ -337,7 +358,11 @@ private fun EventDetailsScreenPreview() {
                 totalText = "R$ 240,00",
                 totalItems = 2,
             ),
-            onEvent = {},
+            onRetry = {},
+            onBackClicked = {},
+            onIncrementTicket = {},
+            onDecrementTicket = {},
+            onCheckoutClicked = {},
         )
     }
 }
@@ -346,7 +371,14 @@ private fun EventDetailsScreenPreview() {
 @Composable
 private fun EventDetailsScreenLoadingPreview() {
     EventTicketsTheme {
-        EventDetailsScreen(state = EventDetailsUiState(isLoading = true), onEvent = {})
+        EventDetailsScreen(
+            state = EventDetailsUiState(isLoading = true),
+            onRetry = {},
+            onBackClicked = {},
+            onIncrementTicket = {},
+            onDecrementTicket = {},
+            onCheckoutClicked = {},
+        )
     }
 }
 
@@ -358,7 +390,11 @@ private fun EventDetailsScreenErrorPreview() {
             state = EventDetailsUiState(
                 errorMessage = UiText.Dynamic("Não foi possível carregar o evento."),
             ),
-            onEvent = {},
+            onRetry = {},
+            onBackClicked = {},
+            onIncrementTicket = {},
+            onDecrementTicket = {},
+            onCheckoutClicked = {},
         )
     }
 }

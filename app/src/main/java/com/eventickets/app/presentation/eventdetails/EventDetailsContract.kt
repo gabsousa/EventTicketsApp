@@ -39,14 +39,6 @@ data class EventDetailsUiState(
     val canCheckout: Boolean get() = totalItems > 0
 }
 
-sealed interface EventDetailsEvent {
-    data object Retry : EventDetailsEvent
-    data object BackClicked : EventDetailsEvent
-    data class IncrementTicket(val ticketTypeId: String) : EventDetailsEvent
-    data class DecrementTicket(val ticketTypeId: String) : EventDetailsEvent
-    data object CheckoutClicked : EventDetailsEvent
-}
-
 sealed interface EventDetailsEffect {
     data object OpenPayment : EventDetailsEffect
     data object NavigateBack : EventDetailsEffect

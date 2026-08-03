@@ -43,24 +43,33 @@ fun ProfileRoute(
         }
     }
 
-    ProfileScreen(state = state, onEvent = viewModel::onEvent)
+    ProfileScreen(
+        state = state,
+        onRetry = viewModel::onRetry,
+        onLogoutClicked = viewModel::onLogoutClicked,
+        onLogoutConfirmed = viewModel::onLogoutConfirmed,
+        onLogoutDismissed = viewModel::onLogoutDismissed,
+    )
 }
 
 /**
- * Stateless: recebe estado + um único callback de eventos. Sem TopAppBar, seguindo o mesmo
+ * Stateless: recebe estado + callbacks individuais por ação. Sem TopAppBar, seguindo o mesmo
  * estilo minimalista de [com.eventickets.app.presentation.purchasesuccess.PurchaseSuccessScreen].
  */
 @Composable
 fun ProfileScreen(
     state: ProfileUiState,
-    onEvent: (ProfileEvent) -> Unit,
+    onRetry: () -> Unit,
+    onLogoutClicked: () -> Unit,
+    onLogoutConfirmed: () -> Unit,
+    onLogoutDismissed: () -> Unit,
 ) {
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             when {
                 state.errorMessage != null -> ErrorView(
                     message = state.errorMessage.asString(),
-                    onRetry = { onEvent(ProfileEvent.Retry) },
+                    onRetry = onRetry,
                     retryLabel = if (state.sessionExpired) {
                         stringResource(R.string.action_retry_login)
                     } else {
@@ -94,7 +103,7 @@ fun ProfileScreen(
                     }
 
                     LogoutButton(
-                        onClick = { onEvent(ProfileEvent.LogoutClicked) },
+                        onClick = onLogoutClicked,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
@@ -106,8 +115,8 @@ fun ProfileScreen(
                     message = stringResource(R.string.logout_dialog_message),
                     confirmText = stringResource(R.string.action_logout_confirm),
                     dismissText = stringResource(R.string.action_cancel),
-                    onConfirm = { onEvent(ProfileEvent.LogoutConfirmed) },
-                    onDismiss = { onEvent(ProfileEvent.LogoutDismissed) },
+                    onConfirm = onLogoutConfirmed,
+                    onDismiss = onLogoutDismissed,
                 )
             }
         }
@@ -125,7 +134,10 @@ private fun ProfileScreenContentPreview() {
                 email = "ana.silva@email.com",
                 createdAtText = "10 de março de 2024",
             ),
-            onEvent = {},
+            onRetry = {},
+            onLogoutClicked = {},
+            onLogoutConfirmed = {},
+            onLogoutDismissed = {},
         )
     }
 }
@@ -134,7 +146,13 @@ private fun ProfileScreenContentPreview() {
 @Composable
 private fun ProfileScreenLoadingPreview() {
     EventTicketsTheme {
-        ProfileScreen(state = ProfileUiState(isLoading = true), onEvent = {})
+        ProfileScreen(
+            state = ProfileUiState(isLoading = true),
+            onRetry = {},
+            onLogoutClicked = {},
+            onLogoutConfirmed = {},
+            onLogoutDismissed = {},
+        )
     }
 }
 
@@ -147,7 +165,10 @@ private fun ProfileScreenErrorPreview() {
                 isLoading = false,
                 errorMessage = UiText.Dynamic("Não foi possível carregar seu perfil."),
             ),
-            onEvent = {},
+            onRetry = {},
+            onLogoutClicked = {},
+            onLogoutConfirmed = {},
+            onLogoutDismissed = {},
         )
     }
 }
@@ -162,7 +183,10 @@ private fun ProfileScreenSessionExpiredPreview() {
                 errorMessage = UiText.Dynamic("Sua sessão expirou. Faça login novamente."),
                 sessionExpired = true,
             ),
-            onEvent = {},
+            onRetry = {},
+            onLogoutClicked = {},
+            onLogoutConfirmed = {},
+            onLogoutDismissed = {},
         )
     }
 }
@@ -178,7 +202,10 @@ private fun ProfileScreenLogoutDialogPreview() {
                 email = "ana.silva@email.com",
                 showLogoutDialog = true,
             ),
-            onEvent = {},
+            onRetry = {},
+            onLogoutClicked = {},
+            onLogoutConfirmed = {},
+            onLogoutDismissed = {},
         )
     }
 }

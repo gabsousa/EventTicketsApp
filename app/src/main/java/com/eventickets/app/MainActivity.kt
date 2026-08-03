@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
 import com.eventickets.app.presentation.navigation.AppNavGraph
 
@@ -16,6 +17,10 @@ import com.eventickets.app.presentation.navigation.AppNavGraph
  */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Precisa vir antes de qualquer outra chamada (inclusive super.onCreate) — é o que
+        // troca o tema da janela de Theme.EventTicketsApp.Splash de volta para
+        // Theme.EventTicketsApp assim que o primeiro frame do Compose está pronto.
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         setContent {
             EventTicketsTheme {

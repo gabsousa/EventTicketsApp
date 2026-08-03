@@ -24,9 +24,9 @@ import kotlinx.coroutines.launch
  * ViewModel de pagamento. Lê o carrinho iniciado nos detalhes, carrega o comprador (usuário
  * autenticado, via [GetCurrentUserUseCase] — nunca Room diretamente) e delega a compra ao
  * [PurchaseTicketsUseCase]. Toda a regra (validação, cobrança, emissão, transição de estado)
- * está aqui — a tela só renderiza [PaymentUiState] e envia eventos.
+ * está aqui — a tela só renderiza [PaymentUiState] e chama os métodos públicos desta ViewModel.
  *
- * Robustez contra pagamento duplicado: [pay] verifica o status ATUAL antes de fazer qualquer
+ * Robustez contra pagamento duplicado: [onPayClicked] verifica o status ATUAL antes de fazer qualquer
  * coisa e ignora silenciosamente uma nova tentativa enquanto [PaymentStatus.Loading] estiver
  * ativo. Isso não depende de o botão estar desabilitado a tempo na UI (que é só a primeira
  * linha de defesa) — mesmo dois cliques quase simultâneos, antes de qualquer recomposição,
@@ -53,33 +53,31 @@ class PaymentViewModel(
         loadBuyer()
     }
 
-    fun onEvent(event: PaymentEvent) {
-        when (event) {
-            is PaymentEvent.MethodSelected ->
-                _uiState.value = _uiState.value.copy(
-                    selectedMethod = event.method,
-                    // Parcelamento só existe para crédito; trocar de método reseta para à vista.
-                    installments = if (event.method == PaymentMethod.CREDIT_CARD) {
-                        _uiState.value.installments
-                    } else {
-                        1
-                    },
-                )
-
-            is PaymentEvent.InstallmentsSelected ->
-                _uiState.value = _uiState.value.copy(installments = event.installments)
-
-            PaymentEvent.PayClicked -> pay()
-            PaymentEvent.BackClicked -> onBackClicked()
-            PaymentEvent.RetryLoadBuyer -> loadBuyer()
-            PaymentEvent.ReauthenticateClicked -> emit(PaymentEffect.NavigateToLogin)
-
-            PaymentEvent.ErrorDismissed ->
-                _uiState.value = _uiState.value.copy(status = PaymentStatus.Idle)
-        }
+    fun onMethodSelected(method: PaymentMethod) {
+        _uiState.value = _uiState.value.copy(
+            selectedMethod = method,
+            // Parcelamento só existe para crédito; trocar de método reseta para à vista.
+            installments = if (method == PaymentMethod.CREDIT_CARD) _uiState.value.installments else 1,
+        )
     }
 
-    private fun onBackClicked() {
+    fun onInstallmentsSelected(installments: Int) {
+        _uiState.value = _uiState.value.copy(installments = installments)
+    }
+
+    fun onRetryLoadBuyer() {
+        loadBuyer()
+    }
+
+    fun onReauthenticateClicked() {
+        emit(PaymentEffect.NavigateToLogin)
+    }
+
+    fun onErrorDismissed() {
+        _uiState.value = _uiState.value.copy(status = PaymentStatus.Idle)
+    }
+
+    fun onBackClicked() {
         // Enquanto o pagamento está em andamento, nenhuma interação é permitida — nem voltar.
         if (_uiState.value.status is PaymentStatus.Loading) return
         emit(PaymentEffect.NavigateBack)
@@ -122,7 +120,7 @@ class PaymentViewModel(
         }
     }
 
-    private fun pay() {
+    fun onPayClicked() {
         val currentCart = cart ?: return
         val current = _uiState.value
 

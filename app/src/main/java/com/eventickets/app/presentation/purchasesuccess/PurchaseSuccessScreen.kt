@@ -48,12 +48,12 @@ fun PurchaseSuccessRoute(
         }
     }
 
-    PurchaseSuccessScreen(onEvent = viewModel::onEvent)
+    PurchaseSuccessScreen(onViewTicketsClicked = viewModel::onViewTicketsClicked)
 }
 
 @Composable
 fun PurchaseSuccessScreen(
-    onEvent: (PurchaseSuccessEvent) -> Unit,
+    onViewTicketsClicked: () -> Unit,
 ) {
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { visible = true }
@@ -92,7 +92,7 @@ fun PurchaseSuccessScreen(
             )
             PrimaryButton(
                 text = stringResource(R.string.action_view_ticket),
-                onClick = { onEvent(PurchaseSuccessEvent.ViewTicketsClicked) },
+                onClick = onViewTicketsClicked,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = MaterialTheme.spacing.space32),
@@ -105,6 +105,6 @@ fun PurchaseSuccessScreen(
 @Composable
 private fun PurchaseSuccessScreenPreview() {
     EventTicketsTheme {
-        PurchaseSuccessScreen(onEvent = {})
+        PurchaseSuccessScreen(onViewTicketsClicked = {})
     }
 }

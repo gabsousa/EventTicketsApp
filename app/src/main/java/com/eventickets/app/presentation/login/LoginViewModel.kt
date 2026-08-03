@@ -31,17 +31,23 @@ class LoginViewModel(
     private val _effects = Channel<LoginEffect>(Channel.BUFFERED)
     val effects = _effects.receiveAsFlow()
 
-    fun onEvent(event: LoginEvent) {
-        when (event) {
-            is LoginEvent.EmailChanged -> _uiState.value = _uiState.value.copy(email = event.email)
-            is LoginEvent.PasswordChanged -> _uiState.value = _uiState.value.copy(password = event.password)
-            LoginEvent.LoginClicked -> performLogin()
-            LoginEvent.RegisterClicked -> emit(LoginEffect.NavigateToRegister)
-            LoginEvent.ErrorDismissed -> _uiState.value = _uiState.value.copy(errorMessage = null)
-        }
+    fun onEmailChanged(email: String) {
+        _uiState.value = _uiState.value.copy(email = email)
     }
 
-    private fun performLogin() {
+    fun onPasswordChanged(password: String) {
+        _uiState.value = _uiState.value.copy(password = password)
+    }
+
+    fun onRegisterClicked() {
+        emit(LoginEffect.NavigateToRegister)
+    }
+
+    fun onErrorDismissed() {
+        _uiState.value = _uiState.value.copy(errorMessage = null)
+    }
+
+    fun onLoginClicked() {
         val current = _uiState.value
         if (!current.canSubmit) return
         viewModelScope.launch {

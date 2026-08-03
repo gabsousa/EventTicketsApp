@@ -14,14 +14,7 @@ data class LoginUiState(
         get() = email.isNotBlank() && password.isNotBlank() && !isLoading
 }
 
-sealed interface LoginEvent {
-    data class EmailChanged(val email: String) : LoginEvent
-    data class PasswordChanged(val password: String) : LoginEvent
-    data object LoginClicked : LoginEvent
-    data object RegisterClicked : LoginEvent
-    data object ErrorDismissed : LoginEvent
-}
-
+/** Efeito único (navegação), emitido pela ViewModel e consumido uma única vez pela tela. */
 sealed interface LoginEffect {
     data object NavigateToHome : LoginEffect
     data object NavigateToRegister : LoginEffect

@@ -59,14 +59,24 @@ class EventDetailsViewModel(
         load()
     }
 
-    fun onEvent(event: EventDetailsEvent) {
-        when (event) {
-            EventDetailsEvent.Retry -> load()
-            EventDetailsEvent.BackClicked -> emit(EventDetailsEffect.NavigateBack)
-            is EventDetailsEvent.IncrementTicket -> changeQuantity(event.ticketTypeId, +1)
-            is EventDetailsEvent.DecrementTicket -> changeQuantity(event.ticketTypeId, -1)
-            EventDetailsEvent.CheckoutClicked -> checkout()
-        }
+    fun onRetry() {
+        load()
+    }
+
+    fun onBackClicked() {
+        emit(EventDetailsEffect.NavigateBack)
+    }
+
+    fun onIncrementTicket(ticketTypeId: String) {
+        changeQuantity(ticketTypeId, +1)
+    }
+
+    fun onDecrementTicket(ticketTypeId: String) {
+        changeQuantity(ticketTypeId, -1)
+    }
+
+    fun onCheckoutClicked() {
+        checkout()
     }
 
     private fun load() {

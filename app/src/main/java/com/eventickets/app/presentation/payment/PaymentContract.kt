@@ -65,16 +65,6 @@ data class PaymentUiState(
         get() = lines.isNotEmpty() && buyer is BuyerStatus.Loaded && !isProcessing
 }
 
-sealed interface PaymentEvent {
-    data class MethodSelected(val method: PaymentMethod) : PaymentEvent
-    data class InstallmentsSelected(val installments: Int) : PaymentEvent
-    data object PayClicked : PaymentEvent
-    data object BackClicked : PaymentEvent
-    data object ErrorDismissed : PaymentEvent
-    data object RetryLoadBuyer : PaymentEvent
-    data object ReauthenticateClicked : PaymentEvent
-}
-
 sealed interface PaymentEffect {
     data object OpenPurchaseSuccess : PaymentEffect
     data object NavigateBack : PaymentEffect

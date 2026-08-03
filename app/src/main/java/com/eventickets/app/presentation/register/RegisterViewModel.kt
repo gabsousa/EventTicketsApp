@@ -30,25 +30,30 @@ class RegisterViewModel(
     private val _effects = Channel<RegisterEffect>(Channel.BUFFERED)
     val effects = _effects.receiveAsFlow()
 
-    fun onEvent(event: RegisterEvent) {
-        when (event) {
-            is RegisterEvent.NameChanged -> _uiState.value = _uiState.value.copy(name = event.name)
-            is RegisterEvent.EmailChanged -> _uiState.value = _uiState.value.copy(email = event.email)
-            is RegisterEvent.PasswordChanged -> _uiState.value = _uiState.value.copy(password = event.password)
-            RegisterEvent.RegisterClicked -> performRegister()
-            RegisterEvent.ErrorDismissed -> _uiState.value = _uiState.value.copy(errorMessage = null)
-            RegisterEvent.BackClicked -> onBackClicked()
-        }
+    fun onNameChanged(name: String) {
+        _uiState.value = _uiState.value.copy(name = name)
     }
 
-    private fun onBackClicked() {
+    fun onEmailChanged(email: String) {
+        _uiState.value = _uiState.value.copy(email = email)
+    }
+
+    fun onPasswordChanged(password: String) {
+        _uiState.value = _uiState.value.copy(password = password)
+    }
+
+    fun onErrorDismissed() {
+        _uiState.value = _uiState.value.copy(errorMessage = null)
+    }
+
+    fun onBackClicked() {
         // Enquanto o cadastro está em andamento, nem o botão voltar do topo nem o do sistema
         // (ver BackHandler em RegisterScreen) devem interromper a chamada em voo.
         if (_uiState.value.isLoading) return
         emit(RegisterEffect.NavigateBack)
     }
 
-    private fun performRegister() {
+    fun onRegisterClicked() {
         val current = _uiState.value
         if (!current.canSubmit) return
         viewModelScope.launch {

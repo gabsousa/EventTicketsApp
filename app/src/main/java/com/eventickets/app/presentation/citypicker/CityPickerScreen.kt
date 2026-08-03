@@ -53,27 +53,38 @@ fun CityPickerRoute(
         }
     }
 
-    CityPickerScreen(state = state, onEvent = viewModel::onEvent)
+    CityPickerScreen(
+        state = state,
+        onQueryChanged = viewModel::onQueryChanged,
+        onCitySelected = viewModel::onCitySelected,
+        onAllPlacesSelected = viewModel::onAllPlacesSelected,
+        onRetry = viewModel::onRetry,
+        onBackClicked = viewModel::onBackClicked,
+    )
 }
 
 /**
- * Stateless: recebe estado + um único callback de eventos. Toda decisão (o que buscar,
+ * Stateless: recebe estado + callbacks individuais por ação. Toda decisão (o que buscar,
  * o que selecionar, quando voltar) é resolvida pela ViewModel — aqui só há renderização.
  */
 @Composable
 fun CityPickerScreen(
     state: CityPickerUiState,
-    onEvent: (CityPickerEvent) -> Unit,
+    onQueryChanged: (String) -> Unit,
+    onCitySelected: (String) -> Unit,
+    onAllPlacesSelected: () -> Unit,
+    onRetry: () -> Unit,
+    onBackClicked: () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         AppTopBar(
             title = stringResource(R.string.city_picker_title),
-            onNavigateBack = { onEvent(CityPickerEvent.BackClicked) },
+            onNavigateBack = onBackClicked,
         )
 
         AppSearchBar(
             query = state.query,
-            onQueryChange = { onEvent(CityPickerEvent.QueryChanged(it)) },
+            onQueryChange = onQueryChanged,
             placeholder = stringResource(R.string.city_picker_search_placeholder),
             modifier = Modifier.padding(
                 horizontal = MaterialTheme.spacing.space16,
@@ -84,14 +95,14 @@ fun CityPickerScreen(
         CityRow(
             text = stringResource(R.string.all_places),
             emphasized = true,
-            onClick = { onEvent(CityPickerEvent.AllPlacesSelected) },
+            onClick = onAllPlacesSelected,
         )
         HorizontalDivider()
 
         when {
             state.errorMessage != null -> ErrorView(
                 message = state.errorMessage.asString(),
-                onRetry = { onEvent(CityPickerEvent.Retry) },
+                onRetry = onRetry,
                 animationRes = state.errorMessage.toErrorAnimationRes(),
                 retryLoading = state.isLoading,
             )
@@ -104,7 +115,7 @@ fun CityPickerScreen(
                 items(state.cities, key = { it.id }) { city ->
                     CityRow(
                         text = city.displayName,
-                        onClick = { onEvent(CityPickerEvent.CitySelected(city.id)) },
+                        onClick = { onCitySelected(city.id) },
                     )
                     HorizontalDivider()
                 }
@@ -159,7 +170,11 @@ private fun CityPickerScreenPreview() {
                     CityUi("3", "Belo Horizonte, MG"),
                 ),
             ),
-            onEvent = {},
+            onQueryChanged = {},
+            onCitySelected = {},
+            onAllPlacesSelected = {},
+            onRetry = {},
+            onBackClicked = {},
         )
     }
 }
@@ -170,7 +185,11 @@ private fun CityPickerScreenEmptyPreview() {
     EventTicketsTheme {
         CityPickerScreen(
             state = CityPickerUiState(query = "Zzz"),
-            onEvent = {},
+            onQueryChanged = {},
+            onCitySelected = {},
+            onAllPlacesSelected = {},
+            onRetry = {},
+            onBackClicked = {},
         )
     }
 }

@@ -25,14 +25,6 @@ data class CityPickerUiState(
         get() = !isLoading && errorMessage == null && cities.isEmpty()
 }
 
-sealed interface CityPickerEvent {
-    data object Retry : CityPickerEvent
-    data object BackClicked : CityPickerEvent
-    data class QueryChanged(val query: String) : CityPickerEvent
-    data class CitySelected(val cityId: String) : CityPickerEvent
-    data object AllPlacesSelected : CityPickerEvent
-}
-
 sealed interface CityPickerEffect {
     data object NavigateBack : CityPickerEffect
 }

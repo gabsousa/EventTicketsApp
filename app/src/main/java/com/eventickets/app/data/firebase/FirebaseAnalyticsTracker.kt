@@ -1,6 +1,7 @@
 package com.eventickets.app.data.firebase
 
 import android.os.Bundle
+import android.util.Log
 import com.eventickets.app.domain.analytics.AnalyticsTracker
 import com.google.firebase.analytics.FirebaseAnalytics
 
@@ -67,5 +68,6 @@ class FirebaseAnalyticsTracker(
 
     private inline fun log(name: String, params: Bundle.() -> Unit = {}) {
         firebaseAnalytics.logEvent(name, Bundle().apply(params))
+        Log.d("FirebaseAnalyticsTracker", "Logged event: $name with params: ${Bundle().apply(params)}")
     }
 }

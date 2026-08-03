@@ -52,16 +52,17 @@ class HomeViewModel(
         observeConnectivity()
     }
 
-    /** Ponto único de entrada de intenções da UI. */
-    fun onEvent(event: HomeEvent) {
-        when (event) {
-            HomeEvent.Retry -> load()
-            HomeEvent.CityClicked -> emit(HomeEffect.OpenCityPicker)
-            is HomeEvent.EventClicked -> {
-                analytics.logSelectEvent(event.eventId)
-                emit(HomeEffect.OpenEventDetails(event.eventId))
-            }
-        }
+    fun onRetry() {
+        load()
+    }
+
+    fun onCityClicked() {
+        emit(HomeEffect.OpenCityPicker)
+    }
+
+    fun onEventClicked(eventId: String) {
+        analytics.logSelectEvent(eventId)
+        emit(HomeEffect.OpenEventDetails(eventId))
     }
 
     private fun observeCity() {

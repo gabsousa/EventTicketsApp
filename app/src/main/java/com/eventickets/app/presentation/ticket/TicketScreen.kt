@@ -65,18 +65,32 @@ fun TicketRoute(
         }
     }
 
-    TicketScreen(state = state, onEvent = viewModel::onEvent, snackbarHostState = snackbarHostState)
+    TicketScreen(
+        state = state,
+        onRetry = viewModel::onRetry,
+        onCityClicked = viewModel::onCityClicked,
+        onTabSelected = viewModel::onTabSelected,
+        onCancelClicked = viewModel::onCancelClicked,
+        onCancelDismissed = viewModel::onCancelDismissed,
+        onCancelConfirmed = viewModel::onCancelConfirmed,
+        snackbarHostState = snackbarHostState,
+    )
 }
 
 /**
- * Stateless: recebe estado + um único callback de eventos. Sem TopAppBar — reutiliza o
+ * Stateless: recebe estado + callbacks individuais por ação. Sem TopAppBar — reutiliza o
  * mesmo [FilterHeader] de Home/Search, centralizado, seguido do Segmented Button
  * Comprados/Cancelados.
  */
 @Composable
 fun TicketScreen(
     state: TicketUiState,
-    onEvent: (TicketEvent) -> Unit,
+    onRetry: () -> Unit,
+    onCityClicked: () -> Unit,
+    onTabSelected: (TicketTab) -> Unit,
+    onCancelClicked: (String) -> Unit,
+    onCancelDismissed: () -> Unit,
+    onCancelConfirmed: () -> Unit,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     // Estado puramente de apresentação (qual ingresso está com o Dialog aberto) — não pertence
@@ -101,7 +115,7 @@ fun TicketScreen(
             ) {
                 TicketTabRow(
                     selectedTab = state.selectedTab,
-                    onTabSelected = { onEvent(TicketEvent.TabSelected(it)) },
+                    onTabSelected = onTabSelected,
                     modifier = Modifier.padding(horizontal = MaterialTheme.spacing.space16),
                 )
             }
@@ -117,7 +131,7 @@ fun TicketScreen(
                             ErrorView(
                                 message = errorMessage?.asString().orEmpty(),
                                 modifier = Modifier.padding(bottom = padding.calculateBottomPadding()),
-                                onRetry = { onEvent(TicketEvent.Retry) },
+                                onRetry = onRetry,
                                 animationRes = errorMessage.toErrorAnimationRes(),
                                 retryLoading = state.isLoading,
                             )
@@ -148,7 +162,7 @@ fun TicketScreen(
                                     isCancelled = ticket.isCancelled,
                                     onViewTicketClick = { selectedTicket = ticket },
                                     onCancelClick = if (tab == TicketTab.PURCHASED) {
-                                        { onEvent(TicketEvent.CancelClicked(ticket.id)) }
+                                        { onCancelClicked(ticket.id) }
                                     } else {
                                         null
                                     },
@@ -181,8 +195,8 @@ fun TicketScreen(
             message = stringResource(R.string.ticket_dialog_cancel_message),
             confirmText = stringResource(R.string.action_cancel_ticket),
             dismissText = stringResource(R.string.action_back),
-            onConfirm = { onEvent(TicketEvent.CancelConfirmed) },
-            onDismiss = { onEvent(TicketEvent.CancelDismissed) },
+            onConfirm = onCancelConfirmed,
+            onDismiss = onCancelDismissed,
         )
     }
 }
@@ -242,7 +256,12 @@ private fun TicketScreenPurchasedPreview() {
                 purchasedTickets = listOf(sampleTicket),
                 cancelledTickets = listOf(sampleTicket.copy(id = "2", isCancelled = true)),
             ),
-            onEvent = {},
+            onRetry = {},
+            onCityClicked = {},
+            onTabSelected = {},
+            onCancelClicked = {},
+            onCancelDismissed = {},
+            onCancelConfirmed = {},
         )
     }
 }
@@ -257,7 +276,12 @@ private fun TicketScreenCancelledPreview() {
                 purchasedTickets = listOf(sampleTicket),
                 cancelledTickets = listOf(sampleTicket.copy(id = "2", isCancelled = true)),
             ),
-            onEvent = {},
+            onRetry = {},
+            onCityClicked = {},
+            onTabSelected = {},
+            onCancelClicked = {},
+            onCancelDismissed = {},
+            onCancelConfirmed = {},
         )
     }
 }
@@ -266,7 +290,15 @@ private fun TicketScreenCancelledPreview() {
 @Composable
 private fun TicketScreenEmptyPreview() {
     EventTicketsTheme {
-        TicketScreen(state = TicketUiState(), onEvent = {})
+        TicketScreen(
+            state = TicketUiState(),
+            onRetry = {},
+            onCityClicked = {},
+            onTabSelected = {},
+            onCancelClicked = {},
+            onCancelDismissed = {},
+            onCancelConfirmed = {},
+        )
     }
 }
 

@@ -19,15 +19,7 @@ data class RegisterUiState(
     }
 }
 
-sealed interface RegisterEvent {
-    data class NameChanged(val name: String) : RegisterEvent
-    data class EmailChanged(val email: String) : RegisterEvent
-    data class PasswordChanged(val password: String) : RegisterEvent
-    data object RegisterClicked : RegisterEvent
-    data object ErrorDismissed : RegisterEvent
-    data object BackClicked : RegisterEvent
-}
-
+/** Efeito único (navegação), emitido pela ViewModel e consumido uma única vez pela tela. */
 sealed interface RegisterEffect {
     data object NavigateToHome : RegisterEffect
     data object NavigateBack : RegisterEffect

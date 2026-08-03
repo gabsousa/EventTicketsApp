@@ -58,13 +58,25 @@ fun LoginRoute(
         }
     }
 
-    LoginScreen(state = state, onEvent = viewModel::onEvent)
+    LoginScreen(
+        state = state,
+        onEmailChanged = viewModel::onEmailChanged,
+        onPasswordChanged = viewModel::onPasswordChanged,
+        onLoginClicked = viewModel::onLoginClicked,
+        onRegisterClicked = viewModel::onRegisterClicked,
+        onErrorDismissed = viewModel::onErrorDismissed,
+    )
 }
 
+/** Stateless: recebe estado + callbacks individuais por ação. Toda decisão fica na ViewModel. */
 @Composable
 fun LoginScreen(
     state: LoginUiState,
-    onEvent: (LoginEvent) -> Unit,
+    onEmailChanged: (String) -> Unit,
+    onPasswordChanged: (String) -> Unit,
+    onLoginClicked: () -> Unit,
+    onRegisterClicked: () -> Unit,
+    onErrorDismissed: () -> Unit,
 ) {
     BackHandler(enabled = state.isLoading) {
         // Consome o back do sistema: não deixa sair do app com um login em andamento
@@ -76,8 +88,8 @@ fun LoginScreen(
             title = stringResource(R.string.login_error_title),
             message = state.errorMessage.asString(),
             confirmText = stringResource(R.string.action_ok),
-            onConfirm = { onEvent(LoginEvent.ErrorDismissed) },
-            onDismiss = { onEvent(LoginEvent.ErrorDismissed) },
+            onConfirm = onErrorDismissed,
+            onDismiss = onErrorDismissed,
         )
     }
 
@@ -112,7 +124,7 @@ fun LoginScreen(
 
             OutlinedTextField(
                 value = state.email,
-                onValueChange = { onEvent(LoginEvent.EmailChanged(it)) },
+                onValueChange = onEmailChanged,
                 label = { Text(stringResource(R.string.label_email)) },
                 singleLine = true,
                 modifier = Modifier
@@ -128,7 +140,7 @@ fun LoginScreen(
 
             OutlinedTextField(
                 value = state.password,
-                onValueChange = { onEvent(LoginEvent.PasswordChanged(it)) },
+                onValueChange = onPasswordChanged,
                 label = { Text(stringResource(R.string.label_password)) },
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
@@ -145,7 +157,7 @@ fun LoginScreen(
 
             PrimaryButton(
                 text = stringResource(R.string.action_login),
-                onClick = { onEvent(LoginEvent.LoginClicked) },
+                onClick = onLoginClicked,
                 enabled = state.canSubmit,
                 loading = state.isLoading,
                 modifier = Modifier
@@ -154,7 +166,7 @@ fun LoginScreen(
             )
 
             TextButton(
-                onClick = { onEvent(LoginEvent.RegisterClicked) },
+                onClick = onRegisterClicked,
                 modifier = Modifier.padding(top = MaterialTheme.spacing.space8),
             ) {
                 Text(stringResource(R.string.action_go_to_register))
@@ -167,7 +179,14 @@ fun LoginScreen(
 @Composable
 private fun LoginScreenPreview() {
     EventTicketsTheme {
-        LoginScreen(state = LoginUiState(), onEvent = {})
+        LoginScreen(
+            state = LoginUiState(),
+            onEmailChanged = {},
+            onPasswordChanged = {},
+            onLoginClicked = {},
+            onRegisterClicked = {},
+            onErrorDismissed = {},
+        )
     }
 }
 
@@ -177,7 +196,11 @@ private fun LoginScreenLoadingPreview() {
     EventTicketsTheme {
         LoginScreen(
             state = LoginUiState(email = "ana@email.com", password = "123456", isLoading = true),
-            onEvent = {},
+            onEmailChanged = {},
+            onPasswordChanged = {},
+            onLoginClicked = {},
+            onRegisterClicked = {},
+            onErrorDismissed = {},
         )
     }
 }

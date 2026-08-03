@@ -7,13 +7,13 @@ import com.eventickets.app.core.ui.cityLabel
 import com.eventickets.app.presentation.model.EventUi
 
 /**
- * Contrato da tela Home (padrão MVI):
- *  - [HomeUiState]: estado imutável renderizável;
- *  - [HomeEvent]: intenções do usuário enviadas à ViewModel;
- *  - [HomeEffect]: efeitos únicos (navegação) emitidos pela ViewModel.
+ * Contrato da tela Home (MVVM):
+ *  - [HomeUiState]: estado imutável renderizável, exposto via `StateFlow`;
+ *  - [HomeEffect]: efeitos únicos (navegação), emitidos pela ViewModel e consumidos uma
+ *    única vez pela tela.
  *
- * Toda comunicação tela <-> ViewModel passa por Event/Effect — a tela nunca chama
- * diretamente casos de uso nem navega por conta própria.
+ * A tela nunca chama diretamente casos de uso nem navega por conta própria — só invoca os
+ * métodos públicos da ViewModel e observa `uiState`/`effects`.
  */
 @Immutable
 data class HomeUiState(
@@ -29,12 +29,6 @@ data class HomeUiState(
     /** Rótulo exibido no [FilterHeader][com.eventickets.app.core.designsystem.component.FilterHeader]. */
     val cityLabel: String
         @Composable get() = cityLabel(selectedCityName)
-}
-
-sealed interface HomeEvent {
-    data object Retry : HomeEvent
-    data object CityClicked : HomeEvent
-    data class EventClicked(val eventId: String) : HomeEvent
 }
 
 sealed interface HomeEffect {
