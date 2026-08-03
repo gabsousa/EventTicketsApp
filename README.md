@@ -185,9 +185,7 @@ ingressos (Eventim, Fever e Sympla), seguido de rascunho em papel e prototipaç�
 
 1. Clone o repositório e abra o projeto no Android Studio.
 2. Aguarde o Gradle sincronizar.
-3. Adicione o `app/google-services.json` do seu projeto Firebase (veja [Variáveis De Ambiente](#-variáveis-de-ambiente)).
-4. Configure as credenciais da Cielo no `local.properties`.
-5. **Instale o Simulador Cielo LIO** no mesmo dispositivo/emulador em que o app vai rodar — passo a passo completo na [próxima seção](#-instalando-o-simulador-cielo-lio-obrigatório). Sem isso o checkout falha com `ActivityNotFoundException`.
+3. **Instale o Simulador Cielo LIO** no mesmo dispositivo/emulador em que o app vai rodar — passo a passo completo na [próxima seção](#-instalando-o-simulador-cielo-lio-obrigatório). Sem isso o checkout falha com `ActivityNotFoundException`.
 6. Rode o módulo `app` em um dispositivo ou emulador.
 
 ### Gerando APK debug
