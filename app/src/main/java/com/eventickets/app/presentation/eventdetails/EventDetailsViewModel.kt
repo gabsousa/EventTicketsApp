@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.eventickets.app.core.result.Resource
 import com.eventickets.app.core.ui.toUiText
 import com.eventickets.app.core.util.EventFormatter
+import com.eventickets.app.domain.analytics.AnalyticsTracker
 import com.eventickets.app.domain.model.Cart
 import com.eventickets.app.domain.model.EventDetails
 import com.eventickets.app.domain.model.Money
@@ -14,6 +15,7 @@ import com.eventickets.app.domain.model.TicketType
 import com.eventickets.app.domain.usecase.GetEventDetailsUseCase
 import com.eventickets.app.domain.usecase.StartCheckoutUseCase
 import com.eventickets.app.presentation.navigation.Destinations
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -34,6 +36,7 @@ class EventDetailsViewModel(
     savedStateHandle: SavedStateHandle,
     private val getEventDetails: GetEventDetailsUseCase,
     private val startCheckout: StartCheckoutUseCase,
+    private val analytics: AnalyticsTracker,
 ) : ViewModel() {
 
     private val eventId: String =
@@ -49,28 +52,49 @@ class EventDetailsViewModel(
     private var details: EventDetails? = null
     private val quantities = mutableMapOf<String, Int>()
 
+    /** Garante que apenas o `load()` mais recente termine escrevendo em [_uiState]. */
+    private var loadJob: Job? = null
+
     init {
         load()
     }
 
-    fun onEvent(event: EventDetailsEvent) {
-        when (event) {
-            EventDetailsEvent.Load, EventDetailsEvent.Retry -> load()
-            EventDetailsEvent.BackClicked -> emit(EventDetailsEffect.NavigateBack)
-            is EventDetailsEvent.IncrementTicket -> changeQuantity(event.ticketTypeId, +1)
-            is EventDetailsEvent.DecrementTicket -> changeQuantity(event.ticketTypeId, -1)
-            EventDetailsEvent.CheckoutClicked -> checkout()
-        }
+    fun onRetry() {
+        load()
+    }
+
+    fun onBackClicked() {
+        emit(EventDetailsEffect.NavigateBack)
+    }
+
+    fun onIncrementTicket(ticketTypeId: String) {
+        changeQuantity(ticketTypeId, +1)
+    }
+
+    fun onDecrementTicket(ticketTypeId: String) {
+        changeQuantity(ticketTypeId, -1)
+    }
+
+    fun onCheckoutClicked() {
+        checkout()
     }
 
     private fun load() {
-        viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            // Mantém o `errorMessage` anterior durante o retry (só o sucesso ou uma nova falha
+            // o substitui) para a tela continuar mostrando o ErrorView com o botão em loading.
+            _uiState.value = _uiState.value.copy(isLoading = true)
             when (val result = getEventDetails(eventId)) {
                 is Resource.Success -> {
                     details = result.data
                     quantities.clear()
                     render()
+                    analytics.logViewEvent(
+                        eventId = result.data.event.id,
+                        category = result.data.event.category.name,
+                        city = result.data.event.city.name,
+                    )
                 }
                 is Resource.Failure -> _uiState.value = _uiState.value.copy(
                     isLoading = false,
@@ -98,8 +122,9 @@ class EventDetailsViewModel(
         startCheckout(
             Cart(
                 eventId = current.event.id,
-                eventTitle = current.event.title,
+                eventTitle = current.event.name,
                 venue = current.event.venue,
+                city = current.event.city.displayName,
                 eventDateTime = current.event.dateTime,
                 selections = selections,
             ),
@@ -132,7 +157,7 @@ class EventDetailsViewModel(
         _uiState.value = EventDetailsUiState(
             isLoading = false,
             header = EventHeaderUi(
-                title = current.event.title,
+                title = current.event.name,
                 imageUrl = current.event.imageUrl,
                 dateText = EventFormatter.fullDate(current.event.dateTime),
                 venueText = "${current.event.venue} · ${current.event.city.displayName}",

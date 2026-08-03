@@ -1,17 +1,21 @@
 package com.eventickets.app.presentation.home
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import com.eventickets.app.core.ui.UiText
+import com.eventickets.app.core.ui.cityLabel
 import com.eventickets.app.presentation.model.EventUi
 
 /**
- * Contrato da tela Home (padrão MVI):
- *  - [HomeUiState]: estado imutável renderizável;
- *  - [HomeEvent]: intenções do usuário enviadas à ViewModel;
- *  - [HomeEffect]: efeitos únicos (navegação) emitidos pela ViewModel.
+ * Contrato da tela Home (MVVM):
+ *  - [HomeUiState]: estado imutável renderizável, exposto via `StateFlow`;
+ *  - [HomeEffect]: efeitos únicos (navegação), emitidos pela ViewModel e consumidos uma
+ *    única vez pela tela.
  *
- * Toda comunicação tela <-> ViewModel passa por Event/Effect — a tela nunca chama
- * diretamente casos de uso nem navega por conta própria.
+ * A tela nunca chama diretamente casos de uso nem navega por conta própria — só invoca os
+ * métodos públicos da ViewModel e observa `uiState`/`effects`.
  */
+@Immutable
 data class HomeUiState(
     val isLoading: Boolean = false,
     val selectedCityName: String? = null,
@@ -21,20 +25,13 @@ data class HomeUiState(
 ) {
     val isEmpty: Boolean
         get() = !isLoading && errorMessage == null && featured.isEmpty() && events.isEmpty()
-}
 
-sealed interface HomeEvent {
-    data object Load : HomeEvent
-    data object Retry : HomeEvent
-    data object CityClicked : HomeEvent
-    data object SearchClicked : HomeEvent
-    data object TicketsClicked : HomeEvent
-    data class EventClicked(val eventId: String) : HomeEvent
+    /** Rótulo exibido no [FilterHeader][com.eventickets.app.core.designsystem.component.FilterHeader]. */
+    val cityLabel: String
+        @Composable get() = cityLabel(selectedCityName)
 }
 
 sealed interface HomeEffect {
     data class OpenEventDetails(val eventId: String) : HomeEffect
     data object OpenCityPicker : HomeEffect
-    data object OpenSearch : HomeEffect
-    data object OpenTickets : HomeEffect
 }

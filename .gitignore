@@ -13,3 +13,7 @@
 # Project exclude paths
 /app/build/
 /app/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/
+
+# Firestore seed script
+/scripts/seed-firestore/node_modules/
+/scripts/seed-firestore/service-account.json

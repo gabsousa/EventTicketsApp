@@ -2,42 +2,52 @@ package com.eventickets.app.core.designsystem.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 
-private val LightColors = lightColorScheme(
+/**
+ * Única paleta do app — sempre clara. Identidade visual (Cielo/fintech moderno) exige fundo
+ * branco em qualquer contexto, então não existe uma paleta escura própria: mesmo que o
+ * sistema esteja em modo escuro, o app renderiza com estas cores (todo o restante do app já
+ * lê cor via `MaterialTheme.colorScheme`, nunca hardcoded, então a estrutura está pronta
+ * para o dia em que uma paleta escura fizer sentido — só não é o caso hoje).
+ */
+private val AppColors = lightColorScheme(
     primary = Primary,
+    onPrimary = Surface,
+    primaryContainer = PrimaryLight,
     secondary = Secondary,
-    background = LightBackground,
-    surface = LightSurface,
-    surfaceVariant = LightSurfaceVariant,
+    onSecondary = Surface,
+    background = Background,
+    onBackground = TextPrimary,
+    surface = Surface,
+    onSurface = TextPrimary,
+    surfaceVariant = Border,
+    onSurfaceVariant = TextSecondary,
+    outline = Border,
+    outlineVariant = Border,
     error = ErrorRed,
-)
-
-private val DarkColors = darkColorScheme(
-    primary = PrimaryDark,
-    secondary = Secondary,
-    background = DarkBackground,
-    surface = DarkSurface,
-    surfaceVariant = DarkSurfaceVariant,
+    onError = Surface,
 )
 
 /**
  * Tema raiz do app. Único ponto que conhece cores/tipografia/formas.
  * Também injeta a escala de [Spacing] via CompositionLocal.
  *
+ * `darkTheme` é mantido só por compatibilidade de assinatura (usado em `@Preview`s) — o
+ * app sempre renderiza com a paleta clara, nunca fundo escuro (ver [AppColors]).
+ *
  * Atalho de acesso: `MaterialTheme.spacing`.
  */
 @Composable
 fun EventTicketsTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    @Suppress("UNUSED_PARAMETER") darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
     CompositionLocalProvider(LocalSpacing provides Spacing()) {
         MaterialTheme(
-            colorScheme = if (darkTheme) DarkColors else LightColors,
+            colorScheme = AppColors,
             typography = AppTypography,
             shapes = AppShapes,
             content = content,

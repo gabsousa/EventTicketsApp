@@ -1,19 +1,28 @@
 package com.eventickets.app.presentation.citypicker
 
+import androidx.compose.runtime.Immutable
 import com.eventickets.app.core.ui.UiText
-import com.eventickets.app.domain.model.City
 
-data class CityPickerUiState(
-    val isLoading: Boolean = false,
-    val cities: List<City> = emptyList(),
-    val errorMessage: UiText? = null,
+/**
+ * Cidade já formatada para exibição — o contrato desta tela não expõe o modelo de domínio
+ * [com.eventickets.app.domain.model.City] diretamente, mesmo padrão usado por
+ * [com.eventickets.app.presentation.model.EventUi] em Home/Search.
+ */
+@Immutable
+data class CityUi(
+    val id: String,
+    val displayName: String,
 )
 
-sealed interface CityPickerEvent {
-    data object Load : CityPickerEvent
-    data object Retry : CityPickerEvent
-    data object BackClicked : CityPickerEvent
-    data class CitySelected(val city: City) : CityPickerEvent
+@Immutable
+data class CityPickerUiState(
+    val isLoading: Boolean = false,
+    val query: String = "",
+    val cities: List<CityUi> = emptyList(),
+    val errorMessage: UiText? = null,
+) {
+    val showEmpty: Boolean
+        get() = !isLoading && errorMessage == null && cities.isEmpty()
 }
 
 sealed interface CityPickerEffect {

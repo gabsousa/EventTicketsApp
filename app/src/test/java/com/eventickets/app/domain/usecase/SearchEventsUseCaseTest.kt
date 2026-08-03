@@ -32,11 +32,22 @@ class SearchEventsUseCaseTest {
         assertEquals(1, repo.searchCount)
     }
 
+    @Test
+    fun `consulta vazia busca todos os eventos no repositorio`() = runTest {
+        val repo = CountingEventRepository()
+        val useCase = SearchEventsUseCase(repo)
+
+        val result = useCase(query = "", cityId = null)
+
+        assertTrue(result is Resource.Success)
+        assertEquals(1, repo.searchCount) // vazio = "sem filtro", não é curto-circuito
+    }
+
     private class CountingEventRepository : EventRepository {
         var searchCount = 0
         override suspend fun getFeaturedEvents(cityId: String?): Resource<List<Event>> =
             Resource.Success(emptyList())
-        override suspend fun getEventsByCity(cityId: String): Resource<List<Event>> =
+        override suspend fun getEventsByCity(cityId: String?): Resource<List<Event>> =
             Resource.Success(emptyList())
         override suspend fun searchEvents(query: String, cityId: String?): Resource<List<Event>> {
             searchCount++

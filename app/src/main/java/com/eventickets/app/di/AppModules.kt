@@ -9,6 +9,7 @@ import org.koin.core.module.Module
 val appModules: List<Module> = listOf(
     networkModule,
     databaseModule,
+    firebaseModule,
     repositoryModule,
     useCaseModule,
     viewModelModule,

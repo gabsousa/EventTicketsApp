@@ -1,11 +1,24 @@
 <resources>
     <!--
-        Tema apenas para o splash/janela inicial da Activity. Toda a UI real é estilizada
-        pelo EventTicketsTheme (Compose/Material 3). Mantemos um tema Android base sem
-        ActionBar para não conflitar com a topbar do Compose.
+        Tema base da Activity. Toda a UI real é estilizada pelo EventTicketsTheme
+        (Compose/Material 3). Mantemos um tema Android base sem ActionBar para não
+        conflitar com a topbar do Compose.
     -->
     <style name="Theme.EventTicketsApp" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:windowBackground">@android:color/white</item>
+    </style>
+
+    <!--
+        Tema da janela de splash (SplashScreen API, androidx.core.splashscreen — compatível
+        com todas as versões de minSdk, não só Android 12+). Usado só no atributo
+        android:theme da MainActivity; MainActivity troca para Theme.EventTicketsApp logo
+        após installSplashScreen() no onCreate. Ícone é o mesmo logo do launcher
+        (ic_launcher_foreground, o ticket branco) sobre o azul da marca.
+    -->
+    <style name="Theme.EventTicketsApp.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.EventTicketsApp</item>
     </style>
 </resources>

@@ -24,14 +24,43 @@ sealed interface AppError {
     /** Falha de autenticação/autorização (401/403). */
     data object Unauthorized : AppError
 
-    /** Pagamento recusado pela adquirente/gateway. */
+    /** E-mail e/ou senha não conferem com nenhuma conta cadastrada. */
+    data object InvalidCredentials : AppError
+
+    /** Já existe uma conta cadastrada com esse e-mail. */
+    data object EmailAlreadyInUse : AppError
+
+    /** Formato de e-mail inválido. */
+    data object InvalidEmail : AppError
+
+    /** Senha mais curta que o mínimo exigido pelo provedor de autenticação. */
+    data object WeakPassword : AppError
+
+    /** Documento/registro solicitado não existe no Firestore. */
+    data object DocumentNotFound : AppError
+
+    /** Pagamento recusado pela adquirente/gateway (cartão sem saldo, dados inválidos etc.). */
     data class PaymentDeclined(val reason: String?) : AppError
+
+    /** Pagamento cancelado pelo próprio usuário durante o processamento (ex.: no terminal Cielo). */
+    data object PaymentCancelled : AppError
 
     /** Nenhum ingresso selecionado ao tentar finalizar a compra. */
     data object EmptyCart : AppError
 
     /** Quantidade escolhida excede o disponível ou o limite por pedido. */
     data object QuantityUnavailable : AppError
+
+    /** Muitas tentativas seguidas (login/cadastro) — proteção do provedor contra força bruta. */
+    data object TooManyRequests : AppError
+
+    /**
+     * A transação (compra/cancelamento de ingresso) perdeu a disputa de concorrência com
+     * outra operação sobre o mesmo documento, mesmo após as tentativas automáticas do SDK.
+     * Diferente de [QuantityUnavailable]: aqui não se sabe se ainda há ingressos disponíveis,
+     * só que a operação não foi concluída e precisa ser refeita.
+     */
+    data object TransactionConflict : AppError
 
     /** Qualquer falha não prevista. Mantém a mensagem original apenas para logs. */
     data class Unknown(val cause: String? = null) : AppError
