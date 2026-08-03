@@ -1,170 +1,174 @@
-# Persistência local: JSON + Room + DataStore
+# Persistência: Firestore + DataStore
 
-Este documento registra as decisões arquiteturais da camada de persistência local
-implementada para o catálogo de eventos, compras e preferências do usuário.
+Este documento registra as decisões arquiteturais da camada de dados: catálogo de eventos,
+compras, autenticação, pagamento e preferências do usuário.
 
 ## Fluxo de dados
 
 ```
-assets/events.json
-       ↓
-LocalJsonDataSource        (data/local/datasource) — só sabe abrir o asset e desserializar
-       ↓  EventJsonDto
-EventCatalogSynchronizer   (data/local) — grava no Room, uma vez por processo
-       ↓
-Room (EventDao)            (data/local/database, dao, entity)
-       ↓  EventEntity
-EventRepositoryImpl        (data/repository) — implementa a porta de domínio
-       ↓  Event (domínio)
-UseCases (GetFeaturedEventsUseCase, SearchEventsUseCase...)
+Cloud Firestore (events/{eventId}, tickets/{ticketId}, users/{uid})
+       ↓  EventDto / TicketDto
+EventRepositoryImpl / PurchaseRepositoryImpl / FirebaseAuthRepositoryImpl   (data/repository)
+       ↓  Event / Purchase / User (domínio)
+UseCases (GetFeaturedEventsUseCase, SearchEventsUseCase, PurchaseTicketsUseCase...)
        ↓
 ViewModel (StateFlow)
        ↓
 UI (Compose)
 ```
 
-A UI nunca vê `EventJsonDto` nem `EventEntity` — só o modelo de domínio `Event`, através
-de `UiState`s já formatados. Cada seta é uma fronteira de mapeamento explícita
-(`data/mapper/EventMapper.kt`), nunca reaproveitando um tipo de uma camada como se fosse
-de outra.
+A UI nunca vê `EventDto`/`TicketDto` — só o modelo de domínio (`Event`, `Purchase`...),
+através de `UiState`s já formatados. Cada seta é uma fronteira de mapeamento explícita
+(`data/mapper/`), nunca reaproveitando um tipo de uma camada como se fosse de outra.
 
-## Por que a sincronização acontece assim
+Não há sincronização local nem cache próprio da app: o SDK do Firestore já resolve cache
+offline (`firestoreSettings` com `persistentCacheSettings` em
+[`FirebaseModule.kt`](../app/src/main/java/com/eventickets/app/di/FirebaseModule.kt)), então
+os repositories leem direto da coleção.
 
-`EventCatalogSynchronizer` lê o JSON e grava no Room **uma única vez por processo**, na
-primeira leitura de qualquer método de `EventRepositoryImpl`/`CityRepositoryImpl`
-(protegido por `Mutex` — os dois repositórios compartilham a mesma instância via Koin
-`single`, evitando duas sincronizações concorrentes). `insertAll` usa `OnConflictStrategy
-.REPLACE`, então rodar de novo em toda inicialização é idempotente e, se o conteúdo de
-`events.json` mudar entre versões do app, a próxima sincronização atualiza o Room
-automaticamente — sem precisar de nenhuma lógica extra de "diff".
+## Catálogo de eventos (`EventRepositoryImpl`)
 
-**Offline-first**: se o Room já tem dados de uma sincronização anterior, eles são
-retornados mesmo que a sincronização mais recente tenha falhado. Um `AppError` só é
-propagado quando o Room está **realmente vazio** e a sincronização falhou — nesse caso, a
-causa real (arquivo não encontrado, JSON inválido, erro de banco) é mostrada, nunca uma
-mensagem genérica.
+`getFeaturedEvents`/`getEventsByCity`/`searchEvents`/`getEventDetails` consultam a coleção
+`events` diretamente. Antes de qualquer chamada, o repository checa `NetworkMonitor`: sem
+conexão, falha imediatamente com `AppError.Network` em vez de esperar o Firestore tentar (e
+só então estourar timeout) — mais rápido para o usuário e evita um resultado ambíguo vindo
+do cache offline do SDK.
+
+O catálogo (`assets/events.json` na versão anterior do app) foi migrado para a coleção
+`events` via script (`scripts/seed-firestore/seed.js`) — o app **não lê mais** esse asset.
+
+### Por que `Event` sintetiza um `TicketType` único em `getEventDetails`
+
+O documento de evento no Firestore modela um único `price`/`availableTickets` (sem
+lotes/tipos de ingresso). A tela de detalhes e o checkout inteiro (`EventDetailsViewModel`,
+`PurchaseTicketsUseCase`, `Cart`), porém, já trabalham com `List<TicketType>` (pensado para
+eventos com múltiplos lotes, ex. "Pista"/"VIP"). Em vez de reescrever esse fluxo,
+`EventRepositoryImpl.getEventDetails` sintetiza um `TicketType` "Ingresso" a partir do
+preço/disponibilidade do evento. Se o catálogo evoluir para múltiplos lotes por evento, só
+esse método (e o formato do documento) precisam mudar.
 
 ## Por que Home/Search continuam com `suspend fun` (não Flow) no `EventRepository`
 
-A interface `EventRepository` foi mantida com a mesma assinatura de antes (`suspend fun
-getFeaturedEvents(...): Resource<List<Event>>` etc.) em vez de virar
-`Flow<List<Event>>`. Isso foi uma escolha deliberada: `HomeViewModel`/`SearchViewModel` já
-existiam com um padrão de "carrega uma vez, reage a evento/Retry explícito" — trocar isso
-por observação contínua de Flow exigiria reescrever essas ViewModels, o que o requisito
-pediu para evitar.
+A interface `EventRepository` expõe `suspend fun getFeaturedEvents(...): Resource<List<Event>>`
+etc., não `Flow<List<Event>>`. `HomeViewModel`/`SearchViewModel` seguem um padrão de "carrega
+uma vez, reage a evento/Retry explícito" — não precisam de observação contínua.
 
-O Room continua sendo a única fonte da verdade por baixo (a implementação sempre lê do
-`EventDao`, que retorna `Flow`, e a Repository colhe um snapshot com `.first()`) — só a
-API pública exposta ao domínio não é reativa nestas duas telas. A tela de **Tickets**, por
-outro lado, precisa mesmo ser reativa (uma compra concluída deve aparecer sem o usuário
-sair da tela), então `PurchaseRepository` expõe `Flow<List<Purchase>>` de verdade, e
-`TicketViewModel` observa continuamente.
+A tela de **Tickets**, por outro lado, precisa ser reativa (uma compra concluída ou um
+cancelamento devem aparecer sem o usuário sair da tela): `PurchaseRepository.observePurchases()`
+expõe `Flow<List<Purchase>>` de verdade, via `addSnapshotListener` do Firestore
+(`PurchaseRepositoryImpl`), e `TicketViewModel` observa continuamente.
 
-## Por que `Event` sintetiza um `TicketType` único em `getEventDetails`
+Erros do snapshot listener (índice composto faltando, permissão negada, sessão morta) são
+propagados como exceção do `Flow` (`close(error)`), nunca escondidos atrás de uma lista
+vazia — o coletor trata isso com um estado de erro visível.
 
-O JSON local modela um evento com um único `price`/`availableTickets` (sem lotes/tipos de
-ingresso). A tela de detalhes e o checkout inteiro (`EventDetailsViewModel`,
-`PurchaseTicketsUseCase`, `Cart`), porém, já trabalham com `List<TicketType>` (pensado
-para eventos com múltiplos lotes, ex. "Pista"/"VIP"). Em vez de reescrever esse fluxo,
-`EventRepositoryImpl.getEventDetails` sintetiza um `TicketType` "Ingresso" a partir do
-preço/disponibilidade do evento. Isso mantém EventDetails/Payment funcionando sem nenhuma
-mudança de ViewModel/UseCase/tela. Se o catálogo evoluir para múltiplos lotes por evento,
-só esse método (e o formato do JSON) precisam mudar.
+## Compras (`PurchaseRepositoryImpl`)
 
-## Por que `Purchase` (não mais `Ticket`)
+Cada linha do carrinho (`TicketSelection`) vira **um** documento em `tickets/{ticketId}`:
+"2x Pista" gera um ticket com `quantity = 2`, não dois documentos separados. `Purchase`
+representa a **transação** (evento, quantidade, preço total agregado), não um ingresso
+físico por unidade — diferente do antigo modelo `Ticket`, que gerava uma linha por unidade.
 
-O modelo anterior (`Ticket`) representava um ingresso físico — comprar "2x Pista" gerava
-duas linhas no banco. O novo `Purchase` representa a **transação**: uma linha por item do
-carrinho, com `quantity`/`unitPrice`/`totalPrice` agregados. É o formato pedido para
-`PurchaseEntity`, e também é mais fiel a como um recibo de compra real funciona.
+`confirmPurchase`/`cancelPurchase` usam `FirebaseFirestore.runTransaction` sobre o documento
+do evento (`availableTickets`) para nunca vender/devolver mais ingressos do que existem,
+mesmo com duas compras concorrentes. Se a transação perder a disputa de concorrência mesmo
+após as tentativas automáticas do SDK, o repository devolve `AppError.TransactionConflict`
+(diferente de `QuantityUnavailable`: aqui não se sabe se ainda há ingressos disponíveis, só
+que a operação não foi concluída e precisa ser refeita).
 
-`Purchase` ganhou um campo `venue` além da lista original de campos — não pedido
-explicitamente, mas necessário porque a tela de ingressos já existente (`TicketCard`)
-exibe o local do evento. Adicioná-lo evitou alterar a UI, que era um requisito explícito.
+`venue` não está na lista de campos "óbvia" de uma transação de compra, mas foi mantido em
+`Purchase` porque a tela de ingressos (`TicketCard`) exibe o local do evento.
 
-## Por que `PaymentInfo` existe mas não é persistido
+### Por que `PaymentInfo` existe mas não é persistido
 
-`Purchase`/`PurchaseEntity` guardam **apenas** o que pertence ao aplicativo: evento,
-quantidade, preço, status, QR code. Nenhum campo de gateway de pagamento (NSU, TID, código
-de autorização, adquirente, terminal) — esses dados:
+`Purchase`/`TicketDto` guardam **apenas** o que pertence ao aplicativo: evento, quantidade,
+preço, status, QR code. Nenhum campo de gateway de pagamento (NSU, TID, código de
+autorização, adquirente, terminal) — esses dados:
 
 1. mudam de formato a cada provedor (Cielo, Stripe, PagSeguro têm vocabulários diferentes);
 2. vazariam um detalhe de infraestrutura de pagamento para o domínio e para o schema do
-   Room, o que amarraria o banco a um fornecedor específico e violaria Clean Architecture.
+   Firestore, o que amarraria os dados a um fornecedor específico e violaria Clean
+   Architecture.
 
 `PaymentInfo` (`domain/model/PaymentInfo.kt`) existe hoje só para dar um formato comum e
-estável a essa informação, pronta para quando a integração com a Cielo Smart acontecer —
-mas **não é persistido agora**. Quando a integração acontecer, `PaymentGateway.charge`
-pode passar a devolver um `PaymentInfo` (junto da `PaymentConfirmation` já existente) sem
-exigir nenhuma mudança em `Purchase`, no Room, nos use cases de compra ou nas telas.
+estável a essa informação, caso um dia seja necessário auditar o retorno do gateway. Hoje
+`PaymentGateway.charge` devolve apenas `PaymentConfirmation`, sem persistir `PaymentInfo`.
+
+## Pagamento: Cielo LIO via deep link
+
+`CieloPaymentGateway` (`data/payment/`) implementa a porta `PaymentGateway`
+(`domain/gateway/PaymentGateway.kt`) chamando o **Simulador Cielo LIO** via
+`Intent`/deep link (`lio://payment?request=<base64>&urlCallback=order://response`), não um
+backend HTTP próprio. O fluxo:
+
+1. `charge()` serializa `PaymentRequest` para o formato esperado pela Cielo
+   (`CieloPaymentRequestDto`) e dispara o deep link.
+2. Aguarda o callback em `order://response` através de `CieloPaymentResultBus` (canal
+   suspenso, com timeout de 5 minutos).
+3. Interpreta a resposta como sucesso (`CieloOrderResponseDto`) ou erro/cancelamento
+   (`CieloErrorResponseDto`), mapeando para `AppError.PaymentDeclined`/`PaymentCancelled`/
+   `Unauthorized` conforme o código retornado.
+
+Trocar de gateway (Stripe, PagSeguro, Cielo Smart nativa etc.) é substituir a implementação
+ligada a `PaymentGateway` no Koin (`RepositoryModule`) — nada em `PurchaseTicketsUseCase`,
+`PaymentViewModel` ou telas precisa mudar (Open/Closed).
+
+Veja o passo a passo de instalação do simulador em [`../README.md`](../README.md#-instalando-o-simulador-cielo-lio-obrigatório).
+
+## Autenticação e perfil
+
+Login/cadastro usam Firebase Authentication (`FirebaseAuth`); dados de perfil vivem em
+`users/{uid}` no Firestore (`FirebaseAuthRepositoryImpl`). `SessionManager`
+(`FirebaseSessionManager`) é a única porta que expõe o usuário autenticado atual — nenhuma
+ViewModel acessa `FirebaseAuth` diretamente.
 
 ## Por que DataStore, e por que só para duas coisas
 
-Room é para dados de **catálogo/transação** (eventos, compras) — coisas que fazem sentido
-consultar, filtrar, ordenar via SQL. Cidade selecionada e ordenação da busca são
-**preferências do usuário**: um valor único, sem consulta relacional nenhuma. Usar Room
-para isso seria over-engineering (uma tabela de uma linha só). `UserPreferencesDataSource`
-(DataStore Preferences) guarda só tipos primitivos (`String`/`Boolean`) — nunca o
-`SortOrder` de apresentação nem o `City` de domínio; a tradução para esses tipos acontece
-na Repository (`CityRepositoryImpl`/`PreferencesRepositoryImpl`), mantendo o DataStore
-inteiramente dentro da camada `data`.
+Firestore é para dados de **catálogo/transação** (eventos, compras) — coisas que fazem
+sentido consultar, filtrar, ordenar e sincronizar entre dispositivos. Cidade selecionada e
+ordenação da busca são **preferências locais do usuário**: um valor único por dispositivo,
+sem necessidade de sincronização ou consulta remota. `UserPreferencesDataSource` (DataStore
+Preferences, ver [`DatabaseModule.kt`](../app/src/main/java/com/eventickets/app/di/DatabaseModule.kt))
+guarda só tipos primitivos (`String`/`Boolean`) — nunca o `SortOrder` de apresentação nem o
+`City` de domínio; a tradução para esses tipos acontece na Repository
+(`CityRepositoryImpl`/`PreferencesRepositoryImpl`), mantendo o DataStore inteiramente dentro
+da camada `data`.
 
-## Taxonomia de erros locais
+Cidades, por sua vez, não têm coleção própria — são derivadas dos eventos já cadastrados
+(`events`, campos `city`/`state`, via `distinctBy` em `CityRepositoryImpl.getCities()`).
 
-`AppError` ganhou três novos casos, todos mapeados por exceções específicas — nunca um
-`catch (e: Exception)` genérico:
+## Taxonomia de erros
 
-| Exceção | `AppError` | Onde é lançada |
-|---|---|---|
-| `LocalAssetNotFoundException` | `LocalFileNotFound` | `LocalJsonDataSourceImpl` (asset ausente) |
-| `LocalJsonParseException` | `LocalDataCorrupted` | `LocalJsonDataSourceImpl` (JSON inválido) |
-| `SQLiteException` | `LocalDatabaseError` | Repositórios (falha de leitura/escrita no Room) |
+`AppError` (`core/result/AppError.kt`) é a representação de domínio de qualquer falha.
+Erros de infraestrutura (Firestore, HTTP, IO) nunca vazam para as camadas superiores — a
+camada de dados traduz exceções técnicas (ver `data/firebase/FirebaseErrorMapper.kt`,
+função `toAppError()`) para um destes casos:
 
-`AppError.Network`/`AppError.Server` continuam existindo e são usados **apenas** por
-`RemotePaymentGateway` (a única chamada HTTP restante no app hoje — ver seção seguinte).
+| Categoria | Casos |
+|---|---|
+| Rede/servidor | `Network`, `Server`, `TooManyRequests` |
+| Recursos | `NotFound`, `DocumentNotFound` |
+| Autenticação | `Unauthorized`, `InvalidCredentials`, `EmailAlreadyInUse`, `InvalidEmail`, `WeakPassword` |
+| Compra | `EmptyCart`, `QuantityUnavailable`, `TransactionConflict` |
+| Pagamento | `PaymentDeclined(reason)`, `PaymentCancelled` |
+| Genérico | `Unknown(cause)` |
 
-## O que fica de fora deste trabalho (e por quê)
+## Como o catálogo poderia evoluir para múltiplos lotes de ingresso
 
-`PaymentGateway`/`RemotePaymentGateway` **não foram alterados**. Continuam apontando para
-o backend fictício (`BASE_URL` em `app/build.gradle.kts`) que originou o bug "Sem conexão
-com a internet" investigado anteriormente. Isso foi deliberado: o pedido enquadrou a
-integração com a Cielo Smart como trabalho futuro ("não persistir... no momento"), então
-não substituí esse gateway por uma implementação local. **Consequência prática**: o botão
-"Pagar com Cielo" ainda vai falhar com erro de rede até um dos dois acontecer — (a) um
-`LocalPaymentGateway` mock ser criado seguindo o mesmo padrão do resto deste trabalho, ou
-(b) a integração real com a Cielo Smart ser implementada. `PaymentGateway` já está
-corretamente isolado atrás de uma porta (`domain/gateway/PaymentGateway.kt`), então
-qualquer uma das duas é uma troca de UMA linha no `RepositoryModule`, sem tocar em
-`PurchaseTicketsUseCase`, `PaymentViewModel` ou telas.
+Nenhum UseCase, ViewModel ou tela precisaria mudar na maior parte do fluxo. Os passos:
 
-## Como trocar o JSON local por uma API REST no futuro
+1. Modelar `TicketType` como subcoleção ou array dentro do documento de evento no Firestore,
+   em vez de sintetizar um único tipo a partir de `price`/`availableTickets`
+   (`EventRepositoryImpl.toGeneralAdmission`).
+2. Ajustar `EventDto`/`EventMapper` para expor a lista real de tipos.
+3. `EventDetailsViewModel`, `PurchaseTicketsUseCase`, `Cart` e as telas já trabalham com
+   `List<TicketType>` — não precisam mudar.
 
-Nenhum UseCase, ViewModel ou tela precisa mudar. Os passos seriam:
+## Documentação relacionada
 
-1. Criar `data/remote/json/RemoteEventDataSource.kt` (ou similar) implementando uma
-   interface análoga a `LocalJsonDataSource`, retornando o mesmo `EventJsonDto` (o formato
-   já foi desenhado achatado, com `date`/`startTime`/`endTime` separados, exatamente
-   pensando nisso).
-2. Trocar, no Koin (`DatabaseModule`/`RepositoryModule`), a implementação injetada em
-   `EventCatalogSynchronizer` de `LocalJsonDataSourceImpl` para a nova implementação
-   remota — uma linha.
-3. Opcionalmente, trocar a estratégia de sincronização de "uma vez por processo" para
-   "a cada N minutos" ou "no pull-to-refresh" — mudança isolada dentro de
-   `EventCatalogSynchronizer`, sem tocar em `EventRepository`, use cases ou telas.
-
-`EventRepository`, `CityRepository`, todos os use cases de evento, `HomeViewModel`,
-`SearchViewModel`, `EventDetailsViewModel` e as telas correspondentes não mudam uma linha
-— eles dependem só da interface de domínio, nunca da fonte de dados concreta.
-
-## Como integrar a Cielo Smart no futuro
-
-1. Implementar `CieloPaymentGateway : PaymentGateway` (`data/payment/`), chamando o SDK da
-   Cielo Smart em vez de Retrofit.
-2. Trocar a linha `single<PaymentGateway> { RemotePaymentGateway(get()) }` por
-   `single<PaymentGateway> { CieloPaymentGateway(...) }` no `RepositoryModule`.
-3. Se for necessário guardar o retorno do gateway para conferência/auditoria, usar
-   `PaymentInfo` (já modelado, ver seção acima) — sem adicionar nenhum campo de gateway em
-   `Purchase`/`PurchaseEntity`.
-
-`PurchaseTicketsUseCase`, `PaymentViewModel`, `PaymentScreen` e `Purchase`/`PurchaseEntity`
-não mudam — a fronteira inteira da troca é a implementação de `PaymentGateway`.
+- [`../README.md`](../README.md): visão geral, stack, como rodar e como instalar o
+  Simulador Cielo LIO.
+- [`analytics-mapping.md`](analytics-mapping.md): mapeamento evento a evento do Firebase
+  Analytics.
+- [`../scripts/seed-firestore/README.md`](../scripts/seed-firestore/README.md): como popular
+  a coleção `events` para desenvolvimento local.

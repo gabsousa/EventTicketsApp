@@ -64,7 +64,7 @@ acompanha suas compras na área de ingressos.
 | 💳 Checkout | Seleção de quantidade, resumo da compra e pagamento via Cielo LIO |
 | 🎫 Ingressos | Lista reativa de compras ativas/finalizadas com QR Code |
 | 👤 Perfil | Login, cadastro, sessão do usuário e logout |
-| 🗄️ Base local | Catálogo vindo de `assets/events.json`, sincronizado para Room |
+| ☁️ Catálogo | Eventos e compras direto do Cloud Firestore, com cache offline nativo do SDK |
 
 > ⚠️ **Importante:** o app depende do **Simulador Cielo LIO** instalado no
 > dispositivo/emulador para concluir qualquer compra. Sem ele, o pagamento não tem para
@@ -157,7 +157,7 @@ ingressos (Eventim, Fever e Sympla), seguido de rascunho em papel e prototipaç�
 - **UI:** Kotlin, Jetpack Compose, Material 3, Navigation Compose, Coil
 - **Estado:** MVVM, StateFlow, Channel para efeitos de navegação
 - **DI:** Koin
-- **Dados locais:** Room, DataStore Preferences, JSON em assets
+- **Dados locais:** DataStore Preferences (cidade selecionada, ordenação da busca)
 - **Autenticação:** Firebase Authentication + Firestore
 - **Pagamento:** Cielo LIO via deep link e callback `order://response`
 - **Rede:** Retrofit, OkHttp, Kotlin Serialization
@@ -356,7 +356,7 @@ flowchart LR
 ```text
 app/src/main/java/com/eventickets/app/
   core/            # Design system, erros, formatadores e helpers de UI
-  data/            # Room, DataStore, Firebase, Cielo, DTOs, mappers e repositories
+  data/            # DataStore, Firebase (Auth/Firestore), Cielo, DTOs, mappers e repositories
   di/              # Modulos Koin
   domain/          # Modelos, portas, casos de uso e regras de negocio
   presentation/    # Telas Compose, contratos, ViewModels e navegacao
@@ -387,10 +387,7 @@ flowchart TB
 
 ```mermaid
 flowchart LR
-    JSON[assets/events.json] --> Source[LocalJsonDataSource]
-    Source --> Sync[EventCatalogSynchronizer]
-    Sync --> Room[(Room)]
-    Room --> Repo[EventRepositoryImpl]
+    Firestore[(Cloud Firestore)] --> Repo[EventRepositoryImpl]
     Repo --> UseCases[UseCases]
     UseCases --> VM[ViewModels]
     VM --> Compose[Compose UI]
@@ -408,12 +405,12 @@ flowchart LR
 </details>
 
 <details>
-<summary><strong>Por que JSON + Room + DataStore?</strong></summary>
+<summary><strong>Por que Firestore + DataStore?</strong></summary>
 
-O catálogo nasce em `app/src/main/assets/events.json`, mas o app usa Room como fonte
-local consultável. A sincronização é idempotente e centralizada em
-`EventCatalogSynchronizer`. Já cidade selecionada e ordenação da busca ficam no DataStore,
-porque são preferências simples do usuário, não dados relacionais.
+O catálogo de eventos e as compras vivem inteiramente no Cloud Firestore — o próprio SDK
+já resolve cache offline, então não há camada de sincronização local para manter. Já
+cidade selecionada e ordenação da busca ficam no DataStore, porque são preferências
+simples do usuário, sem consulta relacional nenhuma.
 
 Leia mais em [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
@@ -481,14 +478,13 @@ enviado como parâmetro.
 ./gradlew :app:testDebugUnitTest
 ```
 
-Os testes cobrem casos de uso, ViewModels e sincronização do catálogo local com Room,
-sem depender de instrumentação.
+Os testes cobrem casos de uso, ViewModels e repositories, sem depender de instrumentação.
 
 | Área testada | Exemplos |
 | --- | --- |
 | Use cases | Busca, compra, regras de negócio |
 | ViewModels | Estados de tela, efeitos e retry |
-| Persistência | Sincronização `events.json` para Room |
+| Persistência | Repositories sobre Firestore/DataStore |
 
 <p align="center">
   <img src="docs/images/cobertura-teste.png" width="700" alt="Relatório de cobertura de testes">
@@ -504,9 +500,8 @@ facilitar a exibição correta na UI.
 | Cenário | Como aparece no app |
 | --- | --- |
 | Falha de rede/API | Estado de erro com mensagem e ação de tentar novamente |
-| Arquivo local ausente | Erro específico de fonte local |
-| JSON local inválido | Erro de dados corrompidos |
-| Erro no Room | Erro de persistência local |
+| Erro no Firestore | Erro específico de persistência remota |
+| Documento não encontrado | Erro de dados ausentes |
 | Pagamento cancelado | Feedback de cancelamento |
 | Pagamento recusado | Feedback com motivo quando disponível |
 | Lista vazia | `EmptyState` com mensagem contextual |
@@ -549,9 +544,9 @@ esse arquivo no console do Firebase para o pacote `com.eventickets.app`.
 
 - Clean Architecture para isolar regras de negócio de UI, banco e gateways externos.
 - Koin para trocar implementações por injeção de dependência.
-- Room como fonte local consultável para catálogo e compras.
+- Cloud Firestore como fonte de dados para catálogo, compras e perfil (com cache offline nativo do SDK).
 - DataStore para preferências simples do usuário.
-- Firebase para autenticação e dados de perfil.
+- Firebase Authentication para login/cadastro.
 - Cielo LIO isolada atrás de `PaymentGateway`, mantendo checkout e domínio desacoplados.
 - `UiState` imutável e `StateFlow` para telas previsíveis e testáveis.
 - Componentes de design system stateless para facilitar previews e reuso.
@@ -565,7 +560,7 @@ Implementado:
 
 - Telas principais do fluxo de eventos.
 - Navegação com abas e telas secundárias.
-- Catálogo local sincronizado para Room.
+- Catálogo e compras servidos direto do Cloud Firestore.
 - Busca, seleção de cidade e ordenação.
 - Checkout e registro de compras via Simulador Cielo LIO.
 - Login/cadastro com Firebase.
@@ -582,8 +577,8 @@ Pendente de refinamento:
 
 ## 📚 Documentação Adicional
 
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): persistência local, decisões de
-  arquitetura, Room/DataStore, erros locais e evolução para API REST.
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): persistência (Firestore/DataStore),
+  decisões de arquitetura e tratamento de erros.
 - [`docs/analytics-mapping.md`](docs/analytics-mapping.md): mapeamento evento a evento do
   Firebase Analytics.
 
