@@ -75,13 +75,16 @@ acompanha suas compras na área de ingressos.
 ## 🖼️ Preview Do App
 
 <p align="center">
-  <a href="docs/videos/apresentacao-eventticketapp.mp4">▶️ Assistir à apresentação completa do app</a>
-  ·
-  <a href="docs/videos/acessibilidade.mp4">▶️ Assistir à demo de acessibilidade</a>
+  <img src="docs/images/apresentacao-eventticketapp.gif" width="280" alt="Apresentação completa do app em GIF">
 </p>
 
-> 💡 Os vídeos ficam em [`docs/videos`](docs/videos). No GitHub, clique no link para abrir
-> o player direto na página do arquivo.
+<p align="center">
+  <a href="docs/videos/acessibilidade.mp4">▶️ Assistir à demo de acessibilidade (com narração do TalkBack)</a>
+</p>
+
+> 💡 O GIF acima cobre o fluxo completo do app. O vídeo de acessibilidade fica como link
+> (em [`docs/videos`](docs/videos)) para preservar o áudio da narração do TalkBack — GIF
+> não tem trilha de áudio. No GitHub, clique no link para abrir o player.
 
 ---
 
