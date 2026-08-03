@@ -62,55 +62,42 @@ acompanha suas compras na area de ingressos.
 
 ## Preview Do Projeto
 
-Adicione aqui um video curto ou GIF do fluxo principal do app, como no projeto de
-referencia.
 
 ```md
 https://github.com/user-attachments/assets/seu-video-ou-gif
 ```
 
 ## Processo Criativo - Estudo de UX/UI
+
 ![Tela](docs/images/eventim-1.png)
+
 ![Tela](docs/images/eventim-2.png)
+
 ![Tela](docs/images/evetim-3.png)
+
 ![Tela](docs/images/fever-1.png)
+
 ![Tela](docs/images/fever-2.png)
+
 ![Tela](docs/images/fever-3.png)
+
 ![Tela](docs/images/sympla-1.png)
+
 ![Tela](docs/images/sympla-2.png)
+
 ![Tela](docs/images/sympla-3.png)
 
 ### Rascunho inicial
-
-Os desenhos ajudam a explicar as primeiras decisoes de fluxo, hierarquia de informacao e
-composicao das telas.
 
 ![Tela](docs/images/img.png)
 
 ### Prototipo no Figma
 
-![Tela](docs/images/img.png)
+![Tela](docs/images/prototipo-figma.png)
 
 ### Resultado implementado
 
-Quando tiver prints do app rodando, adicione uma comparacao entre o Figma e o Compose.
 
-| Tela | Evidencia |
-| --- | --- |
-| Home implementada | `docs/design/app-home.png` |
-| Detalhes implementado | `docs/design/app-details.png` |
-| Pagamento implementado | `docs/design/app-payment.png` |
-| Ingressos implementado | `docs/design/app-tickets.png` |
-
-Checklist para completar depois:
-
-- [ ] Adicionar fotos dos desenhos iniciais.
-- [ ] Adicionar exports do Figma.
-- [ ] Adicionar link do arquivo Figma.
-- [ ] Adicionar prints ou GIF do app implementado.
-- [ ] Escrever as principais decisoes visuais.
-
----
 
 ## Funcionalidades
 
@@ -122,7 +109,6 @@ Checklist para completar depois:
 - Selecao de quantidade de ingressos.
 - Checkout com resumo de compra.
 - Pagamento via Cielo Smart por deep link.
-- Callback de pagamento por `order://response`.
 - Login e cadastro com Firebase Authentication.
 - Dados do usuario em Firestore.
 - Area de ingressos com compras ativas/finalizadas.
