@@ -14,11 +14,11 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
 /**
- * Login local/mock (sem backend hoje) — valida e-mail/senha contra o que foi cadastrado via
- * [com.eventickets.app.presentation.register.RegisterViewModel]. Ver
- * [com.eventickets.app.domain.repository.AuthRepository] para o contrato que a futura
- * integração com Firebase Authentication deverá cumprir; esta ViewModel não muda quando essa
- * migração acontecer, só a implementação do repositório.
+ * Login via Firebase Authentication (e-mail/senha), através de [LoginUseCase] →
+ * [com.eventickets.app.domain.repository.AuthRepository] →
+ * [com.eventickets.app.data.repository.FirebaseAuthRepositoryImpl]. Esta ViewModel não conhece
+ * Firebase diretamente — só a porta de domínio, então trocar de provedor de autenticação no
+ * futuro não exige mudar nada aqui, só a implementação do repositório.
  */
 class LoginViewModel(
     private val login: LoginUseCase,

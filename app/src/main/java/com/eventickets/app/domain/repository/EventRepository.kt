@@ -7,8 +7,9 @@ import com.eventickets.app.domain.model.EventDetails
 /**
  * Porta (interface) da camada de domínio. A implementação concreta vive em `data`.
  *
- * Dependency Inversion (o "D" de SOLID): o domínio define o contrato; os detalhes
- * (Retrofit, Room) dependem dele, e não o contrário.
+ * Dependency Inversion (o "D" de SOLID): o domínio define o contrato; o detalhe de
+ * infraestrutura (hoje, Cloud Firestore — ver [com.eventickets.app.data.repository.EventRepositoryImpl])
+ * depende dele, e não o contrário.
  */
 interface EventRepository {
     suspend fun getFeaturedEvents(cityId: String?): Resource<List<Event>>

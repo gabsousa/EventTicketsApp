@@ -50,9 +50,16 @@ class CieloResponseActivity : ComponentActivity() {
 
         Log.d(TAG, "JSON decodificado: $responseJson")
 
-        // trySend é não bloqueante e sempre bem-sucedido em um canal CONFLATED.
-        val result = resultBus.resultChannel.trySend(responseJson)
-        Log.d(TAG, "trySend → $result. Encerrando CieloResponseActivity.")
+        // offerResult só entrega o resultado se houver uma cobrança de fato aguardando
+        // (ver CieloPaymentResultBus) — protege contra uma Intent forjada por outro app ou
+        // enviada fora do fluxo de pagamento, já que order:// é um scheme sem verificação de
+        // origem pelo Android.
+        val delivered = resultBus.offerResult(responseJson)
+        if (!delivered) {
+            Log.w(TAG, "Resposta recebida sem cobrança em andamento — descartada.")
+        } else {
+            Log.d(TAG, "Resposta encaminhada ao CieloPaymentGateway.")
+        }
         finish()
     }
 

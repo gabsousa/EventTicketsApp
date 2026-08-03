@@ -44,9 +44,17 @@ class CieloPaymentGateway(
     override suspend fun charge(request: PaymentRequest): Resource<PaymentConfirmation> {
         Log.d(TAG, "=== charge() iniciado ===")
 
-        // Descarta resultado obsoleto de pagamento anterior interrompido.
-        resultBus.resultChannel.tryReceive()
+        // Abre a janela em que uma resposta em order://response é aceita — fora dela,
+        // CieloResponseActivity descarta qualquer callback recebido (ver CieloPaymentResultBus).
+        resultBus.beginAwaiting()
+        try {
+            return chargeWhileAwaiting(request)
+        } finally {
+            resultBus.endAwaiting()
+        }
+    }
 
+    private suspend fun chargeWhileAwaiting(request: PaymentRequest): Resource<PaymentConfirmation> {
         // Verifica se o emulador está instalado (requer <queries> no manifest para Android 11+).
         val isInstalled = runCatching {
             context.packageManager.getPackageInfo(CIELO_PACKAGE, PackageManager.GET_ACTIVITIES)
@@ -54,7 +62,7 @@ class CieloPaymentGateway(
         Log.d(TAG, "Emulador Cielo ($CIELO_PACKAGE) instalado: $isInstalled")
 
         val requestJson = buildRequestJson(request)
-        Log.d(TAG, "Request JSON: $requestJson")
+        Log.d(TAG, "Request JSON: ${requestJson.maskCieloCredentials()}")
 
         val base64 = Base64.encodeToString(requestJson.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
         Log.d(TAG, "Deep link: lio://payment?request=<${base64.length} chars>&urlCallback=order://response")
@@ -91,6 +99,23 @@ class CieloPaymentGateway(
 
         Log.d(TAG, "Resposta recebida: $responseJson")
         return parseResponse(responseJson, request.method)
+    }
+
+    /**
+     * accessToken/clientID nunca devem aparecer em log, nem em debug — um logcat capturado
+     * (bug report, dispositivo com apps de leitura de log) vazaria credenciais reais da
+     * integração Cielo. Substitui pelo valor real conhecido do próprio [BuildConfig], então
+     * funciona independente de mudanças futuras no formato do JSON serializado.
+     */
+    private fun String.maskCieloCredentials(): String {
+        var masked = this
+        if (BuildConfig.CIELO_ACCESS_TOKEN.isNotBlank()) {
+            masked = masked.replace(BuildConfig.CIELO_ACCESS_TOKEN, "***")
+        }
+        if (BuildConfig.CIELO_CLIENT_ID.isNotBlank()) {
+            masked = masked.replace(BuildConfig.CIELO_CLIENT_ID, "***")
+        }
+        return masked
     }
 
     private fun buildRequestJson(request: PaymentRequest): String {

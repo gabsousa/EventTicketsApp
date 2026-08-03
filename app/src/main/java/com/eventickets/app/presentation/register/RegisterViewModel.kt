@@ -14,10 +14,10 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
 /**
- * Cadastro local/mock (sem backend hoje) — cria a conta via [RegisterUseCase] e já efetua o
- * login (mesmo comportamento esperado de um cadastro real). Ver
- * [com.eventickets.app.domain.repository.AuthRepository] para o contrato que a futura
- * integração com Firebase Authentication deverá cumprir.
+ * Cadastro via Firebase Authentication — cria a conta através de [RegisterUseCase] →
+ * [com.eventickets.app.domain.repository.AuthRepository] →
+ * [com.eventickets.app.data.repository.FirebaseAuthRepositoryImpl], que já efetua o login em
+ * seguida (mesmo comportamento esperado de um cadastro real).
  */
 class RegisterViewModel(
     private val register: RegisterUseCase,

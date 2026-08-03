@@ -1,5 +1,8 @@
 package com.eventickets.app.core.designsystem.component
 
+import android.graphics.Bitmap
+import android.graphics.Color as AndroidColor
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,21 +16,27 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.set
 import com.eventickets.app.R
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
 import com.eventickets.app.core.designsystem.theme.spacing
 import com.eventickets.app.core.ui.accessibleStatus
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.qrcode.QRCodeWriter
 
 /**
  * QR Code do ingresso, o principal destaque visual do [TicketDialog]. Reaproveita exatamente
@@ -50,6 +59,11 @@ fun TicketQRCode(
         stringResource(R.string.content_desc_qr_for_event, eventTitle)
     } else {
         stringResource(R.string.content_desc_qr_generic)
+    }
+    val qrImageSizePx = with(LocalDensity.current) { (size * 0.85f).roundToPx() }
+    val qrBitmap = remember(qrCodeContent, qrImageSizePx) {
+        qrCodeContent.takeIf { it.isNotBlank() }
+            ?.let { content -> runCatching { generateQrBitmap(content, qrImageSizePx) }.getOrNull() }
     }
     when {
         isLoading -> SkeletonBox(
@@ -75,14 +89,28 @@ fun TicketQRCode(
                     .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    imageVector = Icons.Default.QrCode2,
-                    contentDescription = qrDescription,
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier
-                        .size(size * 0.6f)
-                        .alpha(if (isCancelled) 0.25f else 1f),
-                )
+                val bitmap = qrBitmap
+                if (bitmap != null) {
+                    Image(
+                        bitmap = bitmap.asImageBitmap(),
+                        contentDescription = qrDescription,
+                        modifier = Modifier
+                            .size(size * 0.85f)
+                            .alpha(if (isCancelled) 0.25f else 1f),
+                    )
+                } else {
+                    // Fallback raríssimo (falha da geração do QR) — mantém alguma indicação
+                    // visual de "ingresso"; o texto abaixo já mostra o código para apresentação
+                    // manual na entrada mesmo sem o QR renderizado.
+                    Icon(
+                        imageVector = Icons.Default.QrCode2,
+                        contentDescription = qrDescription,
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier
+                            .size(size * 0.6f)
+                            .alpha(if (isCancelled) 0.25f else 1f),
+                    )
+                }
                 if (isCancelled) {
                     Box(
                         modifier = Modifier
@@ -126,6 +154,22 @@ fun TicketQRCode(
                     .padding(top = MaterialTheme.spacing.space8)
                     .fillMaxWidth(),
             )
+        }
+    }
+}
+
+/**
+ * Gera a matriz de módulos do QR via ZXing e converte para [Bitmap] pixel a pixel — não existe
+ * um Composable de QR nativo, então exibir em Compose exige uma imagem já rasterizada.
+ * Preto/branco puro (RGB_565, sem alpha) é suficiente para leitura por qualquer leitor de QR.
+ */
+private fun generateQrBitmap(content: String, sizePx: Int): Bitmap {
+    val bitMatrix = QRCodeWriter().encode(content, BarcodeFormat.QR_CODE, sizePx, sizePx)
+    return Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.RGB_565).apply {
+        for (x in 0 until sizePx) {
+            for (y in 0 until sizePx) {
+                this[x, y] = if (bitMatrix[x, y]) AndroidColor.BLACK else AndroidColor.WHITE
+            }
         }
     }
 }
