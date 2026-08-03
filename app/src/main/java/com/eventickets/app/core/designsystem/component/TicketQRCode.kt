@@ -15,29 +15,47 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
 import com.eventickets.app.core.designsystem.theme.spacing
+import com.eventickets.app.core.ui.accessibleStatus
 
 /**
  * QR Code do ingresso, o principal destaque visual do [TicketDialog]. Reaproveita exatamente
  * o `qrCodeContent` já salvo na [com.eventickets.app.domain.model.Purchase] — nunca gera um
  * código novo. Três estados: carregando (skeleton), conteúdo ausente/inválido (erro amigável)
- * ou o QR Code com a legenda de apresentação na entrada do evento.
+ * ou o QR Code com a legenda de apresentação na entrada do evento. Quando o ingresso está
+ * cancelado ([isCancelled]), o QR Code permanece visível porém desativado — acinzentado, com
+ * um selo "Cancelado" sobreposto — em vez de gerar um código que não seria mais aceito na entrada.
  */
 @Composable
 fun TicketQRCode(
     qrCodeContent: String,
     modifier: Modifier = Modifier,
     isLoading: Boolean = false,
+    isCancelled: Boolean = false,
     size: Dp = 220.dp,
+    eventTitle: String? = null,
 ) {
+    val qrDescription = if (eventTitle != null) {
+        "QR Code do ingresso para $eventTitle"
+    } else {
+        "QR Code do ingresso"
+    }
     when {
-        isLoading -> SkeletonBox(modifier = modifier.size(size), cornerRadius = 16.dp)
+        isLoading -> SkeletonBox(
+            modifier = modifier
+                .size(size)
+                .accessibleStatus("Carregando QR Code do ingresso"),
+            cornerRadius = 16.dp,
+        )
 
         qrCodeContent.isBlank() -> ErrorView(
             message = "QR Code indisponível para este ingresso.",
@@ -57,21 +75,50 @@ fun TicketQRCode(
             ) {
                 Icon(
                     imageVector = Icons.Default.QrCode2,
-                    contentDescription = "QR Code do ingresso",
+                    contentDescription = qrDescription,
                     tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(size * 0.6f),
+                    modifier = Modifier
+                        .size(size * 0.6f)
+                        .alpha(if (isCancelled) 0.25f else 1f),
                 )
+                if (isCancelled) {
+                    Box(
+                        modifier = Modifier
+                            .background(
+                                color = MaterialTheme.colorScheme.error,
+                                shape = RoundedCornerShape(8.dp),
+                            )
+                            .padding(horizontal = MaterialTheme.spacing.space12, vertical = MaterialTheme.spacing.space4),
+                    ) {
+                        Text(
+                            text = "Cancelado",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                        )
+                    }
+                }
             }
             Text(
                 text = qrCodeContent,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = MaterialTheme.spacing.space8),
+                modifier = Modifier
+                    .padding(top = MaterialTheme.spacing.space8)
+                    .alpha(if (isCancelled) 0.4f else 1f),
             )
             Text(
-                text = "Apresente este QR Code na entrada do evento.",
+                text = if (isCancelled) {
+                    "Este ingresso foi cancelado e não é mais válido para entrada."
+                } else {
+                    "Apresente este QR Code na entrada do evento."
+                },
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (isCancelled) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .padding(top = MaterialTheme.spacing.space8)
@@ -110,6 +157,18 @@ private fun TicketQRCodeInvalidPreview() {
     EventTicketsTheme {
         TicketQRCode(
             qrCodeContent = "",
+            modifier = Modifier.padding(MaterialTheme.spacing.space16),
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun TicketQRCodeCancelledPreview() {
+    EventTicketsTheme {
+        TicketQRCode(
+            qrCodeContent = "PURCHASE:abc123:xyz",
+            isCancelled = true,
             modifier = Modifier.padding(MaterialTheme.spacing.space16),
         )
     }

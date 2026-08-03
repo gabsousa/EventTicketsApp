@@ -8,6 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
+import com.eventickets.app.core.ui.accessibleButton
+import com.eventickets.app.core.ui.accessibleHeading
 
 /**
  * Diálogo padrão do app. Confirmação opcional + ação de dispensar.
@@ -27,13 +29,27 @@ fun AppDialog(
         onDismissRequest = onDismiss,
         modifier = modifier,
         shape = MaterialTheme.shapes.large,
-        title = { Text(title, style = MaterialTheme.typography.titleLarge) },
+        title = {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.accessibleHeading(),
+            )
+        },
         text = { Text(message, style = MaterialTheme.typography.bodyMedium) },
         confirmButton = {
-            TextButton(onClick = onConfirm) { Text(confirmText, style = MaterialTheme.typography.labelLarge) }
+            TextButton(
+                onClick = onConfirm,
+                modifier = Modifier.accessibleButton(confirmText),
+            ) { Text(confirmText, style = MaterialTheme.typography.labelLarge) }
         },
         dismissButton = dismissText?.let {
-            { TextButton(onClick = onDismiss) { Text(it, style = MaterialTheme.typography.labelLarge) } }
+            {
+                TextButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.accessibleButton(it),
+                ) { Text(it, style = MaterialTheme.typography.labelLarge) }
+            }
         },
     )
 }

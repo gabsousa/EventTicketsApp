@@ -7,7 +7,7 @@
     <string name="error_not_found">Não encontramos o que você procura.</string>
     <string name="error_unauthorized">Sua sessão expirou. Faça login novamente.</string>
     <string name="error_payment_declined">Pagamento recusado. Tente outro método.</string>
-    <string name="error_payment_cancelled">Pagamento cancelado.</string>
+    <string name="error_payment_cancelled">Pagamento não finalizado. Tente novamente.</string>
     <string name="error_empty_cart">Selecione ao menos um ingresso.</string>
     <string name="error_quantity_unavailable">Quantidade indisponível para um dos ingressos.</string>
     <string name="error_invalid_credentials">E-mail ou senha incorretos.</string>
@@ -15,11 +15,8 @@
     <string name="error_invalid_email">Informe um e-mail válido.</string>
     <string name="error_weak_password">A senha precisa ter pelo menos 6 caracteres.</string>
     <string name="error_document_not_found">Não encontramos esse registro.</string>
-
-    <!-- Erros de dados locais (assets/events.json + Room) — nunca reaproveitar error_network -->
-    <string name="error_local_file_not_found">Não foi possível encontrar os dados dos eventos no aplicativo.</string>
-    <string name="error_local_data_corrupted">Os dados dos eventos estão em um formato inválido.</string>
-    <string name="error_local_database">Não foi possível acessar os dados salvos no aparelho.</string>
+    <string name="error_too_many_requests">Muitas tentativas seguidas. Aguarde um pouco antes de tentar de novo.</string>
+    <string name="error_transaction_conflict">Não foi possível concluir a operação. Tente novamente.</string>
 
     <string name="error_unknown">Algo deu errado. Tente novamente.</string>
 </resources>

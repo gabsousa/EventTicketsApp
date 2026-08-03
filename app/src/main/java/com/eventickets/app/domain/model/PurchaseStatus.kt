@@ -1,9 +1,7 @@
 package com.eventickets.app.domain.model
 
-/** Status da compra dentro do próprio aplicativo — nada específico de gateway de pagamento. */
+/** Status do ingresso no Firestore (`tickets/{ticketId}.status`). */
 enum class PurchaseStatus {
-    PENDING,
-    APPROVED,
-    DECLINED,
+    PURCHASED,
     CANCELLED,
 }

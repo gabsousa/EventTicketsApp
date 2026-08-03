@@ -10,9 +10,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
+import com.eventickets.app.core.ui.accessibleHeading
 
 /**
  * Título de seção reutilizado em qualquer tela que precise de um cabeçalho de bloco
@@ -33,7 +35,7 @@ fun SectionTitle(
     onTrailingClick: () -> Unit = {},
 ) {
     if (trailingText == null) {
-        Text(text = text, style = style, modifier = modifier)
+        Text(text = text, style = style, modifier = modifier.accessibleHeading())
         return
     }
     Row(
@@ -41,14 +43,18 @@ fun SectionTitle(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = text, style = style)
+        Text(text = text, style = style, modifier = Modifier.accessibleHeading())
         Text(
             text = trailingText,
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier
                 .wrapContentWidth()
-                .clickable(onClick = onTrailingClick),
+                .clickable(
+                    onClickLabel = trailingText,
+                    role = Role.Button,
+                    onClick = onTrailingClick,
+                ),
         )
     }
 }

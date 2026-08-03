@@ -6,6 +6,7 @@ import com.eventickets.app.core.result.AppError
 import com.eventickets.app.core.result.Resource
 import com.eventickets.app.core.ui.toUiText
 import com.eventickets.app.core.util.EventFormatter
+import com.eventickets.app.domain.analytics.AnalyticsTracker
 import com.eventickets.app.domain.model.Cart
 import com.eventickets.app.domain.model.PaymentMethod
 import com.eventickets.app.domain.usecase.ClearCheckoutUseCase
@@ -36,6 +37,7 @@ class PaymentViewModel(
     private val purchaseTickets: PurchaseTicketsUseCase,
     private val clearCheckout: ClearCheckoutUseCase,
     private val getCurrentUser: GetCurrentUserUseCase,
+    private val analytics: AnalyticsTracker,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PaymentUiState())
@@ -54,11 +56,23 @@ class PaymentViewModel(
     fun onEvent(event: PaymentEvent) {
         when (event) {
             is PaymentEvent.MethodSelected ->
-                _uiState.value = _uiState.value.copy(selectedMethod = event.method)
+                _uiState.value = _uiState.value.copy(
+                    selectedMethod = event.method,
+                    // Parcelamento só existe para crédito; trocar de método reseta para à vista.
+                    installments = if (event.method == PaymentMethod.CREDIT_CARD) {
+                        _uiState.value.installments
+                    } else {
+                        1
+                    },
+                )
+
+            is PaymentEvent.InstallmentsSelected ->
+                _uiState.value = _uiState.value.copy(installments = event.installments)
 
             PaymentEvent.PayClicked -> pay()
             PaymentEvent.BackClicked -> onBackClicked()
             PaymentEvent.RetryLoadBuyer -> loadBuyer()
+            PaymentEvent.ReauthenticateClicked -> emit(PaymentEffect.NavigateToLogin)
 
             PaymentEvent.ErrorDismissed ->
                 _uiState.value = _uiState.value.copy(status = PaymentStatus.Idle)
@@ -92,7 +106,11 @@ class PaymentViewModel(
                     }
                 }
                 is Resource.Failure -> _uiState.value = _uiState.value.copy(
-                    buyer = BuyerStatus.Error(result.error.toUiText()),
+                    buyer = if (result.error == AppError.Unauthorized) {
+                        BuyerStatus.SessionExpired(result.error.toUiText())
+                    } else {
+                        BuyerStatus.Error(result.error.toUiText())
+                    },
                 )
             }
         }
@@ -110,10 +128,14 @@ class PaymentViewModel(
 
         viewModelScope.launch {
             _uiState.value = current.copy(status = PaymentStatus.Loading)
+            analytics.logBeginCheckout(currentCart.eventId, currentCart.total.cents)
 
             // Em produção, o token viria de um SDK de tokenização da adquirente; nunca o número
             // do cartão em si. Para PIX não há token de cartão.
-            val cardToken = if (current.selectedMethod == PaymentMethod.CREDIT_CARD) "tok_mock" else null
+            val cardToken = when (current.selectedMethod) {
+                PaymentMethod.CREDIT_CARD, PaymentMethod.DEBIT_CARD -> "tok_mock"
+                PaymentMethod.PIX -> null
+            }
 
             val result = purchaseTickets(
                 cart = currentCart,
@@ -121,10 +143,12 @@ class PaymentViewModel(
                 cardToken = cardToken,
                 buyerEmail = buyer.email,
                 userId = buyer.userId,
+                installments = current.installments,
             )
 
             when (result) {
                 is Resource.Success -> {
+                    analytics.logPurchaseTicket(currentCart.eventId, currentCart.totalItems, currentCart.total.cents)
                     _uiState.value = _uiState.value.copy(status = PaymentStatus.Success)
                     clearCheckout()
                     emit(PaymentEffect.OpenPurchaseSuccess)
@@ -135,12 +159,10 @@ class PaymentViewModel(
     }
 
     private fun onPaymentFailed(error: AppError) {
-        if (error == AppError.PaymentCancelled) {
-            _uiState.value = _uiState.value.copy(status = PaymentStatus.Cancelled)
-            emit(PaymentEffect.NavigateBack)
-        } else {
-            _uiState.value = _uiState.value.copy(status = PaymentStatus.Failure(error.toUiText()))
-        }
+        analytics.logPurchaseFailed(error::class.simpleName.orEmpty())
+        // Cancelamento no simulador/terminal também fica na tela de pagamento — mostra o diálogo
+        // de erro ("Pagamento não finalizado. Tente novamente.") em vez de voltar automaticamente.
+        _uiState.value = _uiState.value.copy(status = PaymentStatus.Failure(error.toUiText()))
     }
 
     private fun renderCart() {

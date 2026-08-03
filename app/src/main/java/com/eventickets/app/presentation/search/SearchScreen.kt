@@ -32,6 +32,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -147,7 +150,11 @@ private fun SortButton(
     Box {
         IconButton(
             onClick = { expanded = true },
-            modifier = Modifier.size(56.dp),
+            modifier = Modifier
+                .size(56.dp)
+                .semantics {
+                    stateDescription = if (expanded) "Expandido" else "Recolhido"
+                },
             colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.primary),
         ) {
             Box(
@@ -166,17 +173,19 @@ private fun SortButton(
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             SortOrder.entries.forEach { option ->
+                val isOptionSelected = option == selected
                 DropdownMenuItem(
                     text = { Text(option.label) },
                     onClick = {
                         expanded = false
                         onSelected(option)
                     },
-                    leadingIcon = if (option == selected) {
+                    leadingIcon = if (isOptionSelected) {
                         { Icon(Icons.Default.Check, contentDescription = null) }
                     } else {
                         null
                     },
+                    modifier = Modifier.semantics { this.selected = isOptionSelected },
                 )
             }
         }

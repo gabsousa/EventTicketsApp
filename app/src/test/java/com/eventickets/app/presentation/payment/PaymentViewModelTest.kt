@@ -1,5 +1,6 @@
 package com.eventickets.app.presentation.payment
 
+import com.eventickets.app.FakeAnalyticsTracker
 import com.eventickets.app.MainDispatcherRule
 import com.eventickets.app.core.result.AppError
 import com.eventickets.app.core.result.Resource
@@ -73,6 +74,7 @@ class PaymentViewModelTest {
             purchaseTickets = PurchaseTicketsUseCase(gateway, RecordingPurchaseRepository()),
             clearCheckout = ClearCheckoutUseCase(checkoutRepository),
             getCurrentUser = GetCurrentUserUseCase(FakeAuthRepository(authenticatedUser)),
+            analytics = FakeAnalyticsTracker,
         )
         return vm
     }
@@ -139,8 +141,8 @@ class PaymentViewModelTest {
             payment: PaymentConfirmation,
             userId: String,
         ): Resource<List<Purchase>> = Resource.Success(emptyList())
-        override fun observeActivePurchases(): Flow<List<Purchase>> = flowOf(emptyList())
-        override fun observeFinishedPurchases(): Flow<List<Purchase>> = flowOf(emptyList())
+        override fun observePurchases(): Flow<List<Purchase>> = flowOf(emptyList())
+        override suspend fun cancelPurchase(purchaseId: String): Resource<Unit> = Resource.Success(Unit)
     }
 
     private class FakeAuthRepository(private val user: User?) : AuthRepository {

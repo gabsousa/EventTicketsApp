@@ -10,14 +10,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ConfirmationNumber
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,8 +27,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.eventickets.app.core.designsystem.component.AppDialog
 import com.eventickets.app.core.designsystem.component.EmptyState
 import com.eventickets.app.core.designsystem.component.ErrorView
 import com.eventickets.app.core.designsystem.component.EventListSkeleton
@@ -42,37 +44,46 @@ import org.koin.androidx.compose.koinViewModel
 @Composable
 fun TicketRoute(
     onOpenCityPicker: () -> Unit,
+    onNavigateToLogin: () -> Unit,
     viewModel: TicketViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
 
     LaunchedEffect(Unit) {
         viewModel.effects.collect { effect ->
             when (effect) {
                 TicketEffect.OpenCityPicker -> onOpenCityPicker()
+                is TicketEffect.ShowCancelError -> snackbarHostState.showSnackbar(effect.message.asString(context))
+                TicketEffect.NavigateToLogin -> onNavigateToLogin()
             }
         }
     }
 
-    TicketScreen(state = state, onEvent = viewModel::onEvent)
+    TicketScreen(state = state, onEvent = viewModel::onEvent, snackbarHostState = snackbarHostState)
 }
 
 /**
  * Stateless: recebe estado + um único callback de eventos. Sem TopAppBar — reutiliza o
  * mesmo [FilterHeader] de Home/Search, centralizado, seguido do Segmented Button
- * Ativos/Encerrados.
+ * Comprados/Cancelados.
  */
 @Composable
 fun TicketScreen(
     state: TicketUiState,
     onEvent: (TicketEvent) -> Unit,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     // Estado puramente de apresentação (qual ingresso está com o Dialog aberto) — não pertence
     // à ViewModel: não sobrevive a mudanças de configuração de propósito, e fechar o Dialog
     // nunca navega, então o scroll da lista abaixo nunca é afetado.
     var selectedTicket by remember { mutableStateOf<TicketUi?>(null) }
 
-    Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+    ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -103,7 +114,6 @@ fun TicketScreen(
                         TicketContentKind.EMPTY -> EmptyState(
                             title = tab.emptyTitle,
                             subtitle = tab.emptySubtitle,
-                            icon = Icons.Default.ConfirmationNumber,
                             modifier = Modifier.padding(bottom = padding.calculateBottomPadding()),
                         )
                         TicketContentKind.CONTENT -> LazyColumn(
@@ -124,8 +134,14 @@ fun TicketScreen(
                                     cityText = ticket.cityText,
                                     venueText = ticket.venueText,
                                     qrCodeContent = ticket.qrCodeContent,
-                                    isEnded = tab == TicketTab.ENDED,
+                                    isCancelled = ticket.isCancelled,
                                     onViewTicketClick = { selectedTicket = ticket },
+                                    onCancelClick = if (tab == TicketTab.PURCHASED) {
+                                        { onEvent(TicketEvent.CancelClicked(ticket.id)) }
+                                    } else {
+                                        null
+                                    },
+                                    isCancelling = ticket.id == state.cancellingTicketId,
                                 )
                             }
                         }
@@ -143,7 +159,19 @@ fun TicketScreen(
             dateTimeText = ticket.dateText,
             quantityText = ticket.ticketTypeName,
             qrCodeContent = ticket.qrCodeContent,
+            isCancelled = ticket.isCancelled,
             onDismiss = { selectedTicket = null },
+        )
+    }
+
+    if (state.ticketPendingCancelId != null) {
+        AppDialog(
+            title = "Cancelar ingresso",
+            message = "Deseja realmente cancelar este ingresso? Essa ação não pode ser desfeita.",
+            confirmText = "Cancelar ingresso",
+            dismissText = "Voltar",
+            onConfirm = { onEvent(TicketEvent.CancelConfirmed) },
+            onDismiss = { onEvent(TicketEvent.CancelDismissed) },
         )
     }
 }
@@ -184,24 +212,24 @@ private val TicketUiState.contentKind: TicketContentKind
 
 private val TicketTab.emptyTitle: String
     get() = when (this) {
-        TicketTab.ACTIVE -> "Você ainda não tem ingressos ativos"
-        TicketTab.ENDED -> "Nenhum evento encerrado"
+        TicketTab.PURCHASED -> "Você ainda não tem ingressos comprados"
+        TicketTab.CANCELLED -> "Nenhum ingresso cancelado"
     }
 
 private val TicketTab.emptySubtitle: String
     get() = when (this) {
-        TicketTab.ACTIVE -> "Suas compras aparecerão aqui"
-        TicketTab.ENDED -> "Ingressos de eventos que já aconteceram aparecerão aqui"
+        TicketTab.PURCHASED -> "Suas compras aparecerão aqui"
+        TicketTab.CANCELLED -> "Ingressos cancelados aparecerão aqui"
     }
 
 @Preview(showBackground = true)
 @Composable
-private fun TicketScreenActivePreview() {
+private fun TicketScreenPurchasedPreview() {
     EventTicketsTheme {
         TicketScreen(
             state = TicketUiState(
-                activeTickets = listOf(sampleTicket),
-                endedTickets = listOf(sampleTicket.copy(id = "2")),
+                purchasedTickets = listOf(sampleTicket),
+                cancelledTickets = listOf(sampleTicket.copy(id = "2", isCancelled = true)),
             ),
             onEvent = {},
         )
@@ -210,13 +238,13 @@ private fun TicketScreenActivePreview() {
 
 @Preview(showBackground = true)
 @Composable
-private fun TicketScreenEndedPreview() {
+private fun TicketScreenCancelledPreview() {
     EventTicketsTheme {
         TicketScreen(
             state = TicketUiState(
-                selectedTab = TicketTab.ENDED,
-                activeTickets = listOf(sampleTicket),
-                endedTickets = listOf(sampleTicket.copy(id = "2")),
+                selectedTab = TicketTab.CANCELLED,
+                purchasedTickets = listOf(sampleTicket),
+                cancelledTickets = listOf(sampleTicket.copy(id = "2", isCancelled = true)),
             ),
             onEvent = {},
         )
@@ -233,10 +261,12 @@ private fun TicketScreenEmptyPreview() {
 
 private val sampleTicket = TicketUi(
     id = "1",
+    eventId = "evt-001",
     eventTitle = "Festival de Verão",
     dateText = "sábado, 12 de agosto de 2025 · 21:00",
     venueText = "Allianz Parque",
     cityText = "São Paulo, SP",
     ticketTypeName = "Pista",
     qrCodeContent = "TCKT:abc123:xyz",
+    isCancelled = false,
 )

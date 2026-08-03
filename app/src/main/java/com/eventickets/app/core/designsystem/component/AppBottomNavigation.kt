@@ -23,6 +23,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.eventickets.app.core.designsystem.theme.BottomNavigationShape
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
+import com.eventickets.app.core.ui.accessibleSelection
 
 /**
  * Um item do rodapé de navegação: rota (usada para destacar seleção), rótulo e os dois
@@ -69,10 +70,14 @@ fun AppBottomNavigation(
                 NavigationBarItem(
                     selected = selected,
                     onClick = { onItemClick(item) },
+                    modifier = Modifier.accessibleSelection(
+                        label = "Aba ${item.label}",
+                        isSelected = selected,
+                    ),
                     icon = {
                         Icon(
                             imageVector = if (selected) item.selectedIcon else item.icon,
-                            contentDescription = item.label,
+                            contentDescription = null,
                         )
                     },
                     label = { Text(item.label) },

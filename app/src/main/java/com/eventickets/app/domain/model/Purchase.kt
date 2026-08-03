@@ -29,4 +29,5 @@ data class Purchase(
     val purchaseDate: LocalDateTime,
     val status: PurchaseStatus,
     val qrCode: String,
+    val cancelledAt: LocalDateTime? = null,
 )

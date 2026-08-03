@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.eventickets.app.core.result.Resource
 import com.eventickets.app.core.ui.toUiText
+import com.eventickets.app.domain.analytics.AnalyticsTracker
 import com.eventickets.app.domain.usecase.ObserveSearchSortOrderUseCase
 import com.eventickets.app.domain.usecase.ObserveSelectedCityUseCase
 import com.eventickets.app.domain.usecase.SearchEventsUseCase
@@ -25,7 +26,7 @@ import kotlinx.coroutines.launch
  * a cada tecla — a regra de "quando buscar" fica aqui, longe do composable.
  *
  * Consulta vazia (texto apagado) busca todos os eventos novamente — não é um atalho local,
- * é uma busca no Room como qualquer outra (por isso mostra loading). Já a ordenação (A-Z/Z-A)
+ * é uma busca no Firestore como qualquer outra (por isso mostra loading). Já a ordenação (A-Z/Z-A)
  * é aplicada localmente sobre o último resultado buscado (sem nova consulta) e persistida em
  * DataStore — reaberto o app, a última ordenação escolhida continua valendo.
  */
@@ -34,6 +35,7 @@ class SearchViewModel(
     private val observeSelectedCity: ObserveSelectedCityUseCase,
     private val observeSearchSortOrder: ObserveSearchSortOrderUseCase,
     private val setSearchSortOrder: SetSearchSortOrderUseCase,
+    private val analytics: AnalyticsTracker,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SearchUiState())
@@ -63,7 +65,10 @@ class SearchViewModel(
             is SearchEvent.SortOrderChanged -> onSortOrderChanged(event.sortOrder)
             SearchEvent.Retry -> runSearch(queryFlow.value)
             SearchEvent.CityClicked -> emit(SearchEffect.OpenCityPicker)
-            is SearchEvent.EventClicked -> emit(SearchEffect.OpenEventDetails(event.eventId))
+            is SearchEvent.EventClicked -> {
+                analytics.logSelectEvent(event.eventId)
+                emit(SearchEffect.OpenEventDetails(event.eventId))
+            }
         }
     }
 
@@ -73,6 +78,7 @@ class SearchViewModel(
     }
 
     private fun onSortOrderChanged(order: SortOrder) {
+        analytics.logFilterEvent("sort_order", order.name)
         _uiState.value = _uiState.value.copy(
             sortOrder = order,
             results = lastResults.sortedFor(order),
@@ -96,6 +102,7 @@ class SearchViewModel(
             observeSelectedCity().collect { city ->
                 selectedCityId = city?.id
                 _uiState.value = _uiState.value.copy(selectedCityName = city?.displayName)
+                analytics.logFilterEvent("city", city?.displayName ?: "all")
                 runSearch(queryFlow.value)
             }
         }
@@ -134,7 +141,8 @@ class SearchViewModel(
                 return@launch
             }
 
-            // Daqui em diante é sempre uma consulta ao Room (inclusive com texto vazio == "todos").
+            // Daqui em diante é sempre uma consulta ao Firestore (inclusive com texto vazio == "todos").
+            if (normalized.isNotEmpty()) analytics.logSearchEvent(normalized)
             _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
 
             when (val result = searchEvents(normalized, selectedCityId)) {

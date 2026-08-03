@@ -5,11 +5,13 @@ import com.eventickets.app.core.result.Resource
 import com.eventickets.app.data.firebase.toAppError
 import com.eventickets.app.data.mapper.toDomain
 import com.eventickets.app.data.remote.firebase.dto.UserDto
+import com.eventickets.app.domain.analytics.AnalyticsTracker
 import com.eventickets.app.domain.model.User
 import com.eventickets.app.domain.repository.AuthRepository
 import com.eventickets.app.domain.session.SessionManager
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.tasks.await
 
@@ -23,6 +25,8 @@ class FirebaseAuthRepositoryImpl(
     private val firebaseAuth: FirebaseAuth,
     private val firestore: FirebaseFirestore,
     private val sessionManager: SessionManager,
+    private val analytics: AnalyticsTracker,
+    private val crashlytics: FirebaseCrashlytics,
 ) : AuthRepository {
 
     override suspend fun getCurrentUser(): Resource<User?> {
@@ -35,12 +39,14 @@ class FirebaseAuthRepositoryImpl(
             val result = firebaseAuth.signInWithEmailAndPassword(email, password).await()
             val uid = result.user?.uid ?: return Resource.Failure(AppError.InvalidCredentials)
             when (val userResult = fetchUserDocument(uid)) {
-                is Resource.Success -> userResult.data?.let { Resource.Success(it) }
-                    ?: Resource.Failure(AppError.DocumentNotFound)
+                is Resource.Success -> userResult.data?.let {
+                    crashlytics.setUserId(uid)
+                    Resource.Success(it)
+                } ?: Resource.Failure(AppError.DocumentNotFound)
                 is Resource.Failure -> userResult
             }
         } catch (e: Exception) {
-            Resource.Failure(e.toAppError())
+            onFirestoreFailure("login", e)
         }
     }
 
@@ -53,14 +59,16 @@ class FirebaseAuthRepositoryImpl(
             val now = Timestamp.now()
             val userDto = UserDto(uid = uid, name = name, email = email, createdAt = now, updatedAt = now)
             firestore.collection(USERS_COLLECTION).document(uid).set(userDto).await()
+            crashlytics.setUserId(uid)
             Resource.Success(userDto.toDomain())
         } catch (e: Exception) {
-            Resource.Failure(e.toAppError())
+            onFirestoreFailure("register", e)
         }
     }
 
     override suspend fun logout(): Resource<Unit> {
         firebaseAuth.signOut()
+        crashlytics.setUserId("")
         return Resource.Success(Unit)
     }
 
@@ -68,7 +76,14 @@ class FirebaseAuthRepositoryImpl(
         val snapshot = firestore.collection(USERS_COLLECTION).document(uid).get().await()
         Resource.Success(snapshot.toObject(UserDto::class.java)?.toDomain())
     } catch (e: Exception) {
-        Resource.Failure(e.toAppError())
+        onFirestoreFailure("fetchUserDocument", e)
+    }
+
+    private fun <T> onFirestoreFailure(operation: String, e: Exception): Resource<T> {
+        val error = e.toAppError()
+        analytics.logFirestoreError(operation, error::class.simpleName.orEmpty())
+        crashlytics.recordException(e)
+        return Resource.Failure(error)
     }
 
     private companion object {

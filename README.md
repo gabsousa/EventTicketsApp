@@ -70,7 +70,15 @@ https://github.com/user-attachments/assets/seu-video-ou-gif
 ```
 
 ## Processo Criativo - Estudo de UX/UI
-//print dos outros apps
+![Tela](docs/images/eventim-1.png)
+![Tela](docs/images/eventim-2.png)
+![Tela](docs/images/evetim-3.png)
+![Tela](docs/images/fever-1.png)
+![Tela](docs/images/fever-2.png)
+![Tela](docs/images/fever-3.png)
+![Tela](docs/images/sympla-1.png)
+![Tela](docs/images/sympla-2.png)
+![Tela](docs/images/sympla-3.png)
 
 ### Rascunho inicial
 
@@ -82,13 +90,6 @@ composicao das telas.
 ### Prototipo no Figma
 
 ![Tela](docs/images/img.png)
-
-
-Link do Figma:
-
-```md
-https://figma.com/file/seu-arquivo
-```
 
 ### Resultado implementado
 

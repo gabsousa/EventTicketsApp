@@ -59,6 +59,7 @@ fun ProfileScreen(
                 state.errorMessage != null -> ErrorView(
                     message = state.errorMessage.asString(),
                     onRetry = { onEvent(ProfileEvent.Retry) },
+                    retryLabel = if (state.sessionExpired) "Logue novamente" else "Tentar novamente",
                 )
                 else -> Column(
                     modifier = Modifier
@@ -136,6 +137,21 @@ private fun ProfileScreenErrorPreview() {
             state = ProfileUiState(
                 isLoading = false,
                 errorMessage = UiText.Dynamic("Não foi possível carregar seu perfil."),
+            ),
+            onEvent = {},
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ProfileScreenSessionExpiredPreview() {
+    EventTicketsTheme {
+        ProfileScreen(
+            state = ProfileUiState(
+                isLoading = false,
+                errorMessage = UiText.Dynamic("Sua sessão expirou. Faça login novamente."),
+                sessionExpired = true,
             ),
             onEvent = {},
         )

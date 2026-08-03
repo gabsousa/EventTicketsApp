@@ -25,6 +25,8 @@ import coil.compose.AsyncImage
 import com.eventickets.app.core.designsystem.theme.CardImageTopShape
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
 import com.eventickets.app.core.designsystem.theme.spacing
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import com.eventickets.app.core.ui.accessibleButton
 
 /**
  * Card de evento do Design System. Recebe apenas dados JÁ formatados (String) e callbacks
@@ -48,7 +50,11 @@ fun EventCard(
 ) {
     Card(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .accessibleButton(
+                label = "Abrir evento $title",
+            ),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
@@ -56,7 +62,7 @@ fun EventCard(
         Column {
             AsyncImage(
                 model = imageUrl,
-                contentDescription = title,
+                contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -105,9 +111,14 @@ fun EventCard(
                 PrimaryButton(
                     text = "Comprar",
                     onClick = onBuyClick,
+                    accessibilityLabel = "Comprar ingresso para $title",
+                    // O card inteiro já é uma accessibleButton com a mesma ação (ver doc do
+                    // composable); este botão é só um atalho visual, então é removido da
+                    // árvore de acessibilidade para não duplicar o foco do TalkBack.
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = MaterialTheme.spacing.space12),
+                        .padding(top = MaterialTheme.spacing.space12)
+                        .clearAndSetSemantics {},
                 )
             }
         }

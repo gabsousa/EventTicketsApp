@@ -1,59 +1,53 @@
 package com.eventickets.app.core.designsystem.component
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.SearchOff
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.airbnb.lottie.compose.LottieConstants
+import com.eventickets.app.R
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
 import com.eventickets.app.core.designsystem.theme.spacing
+import com.eventickets.app.core.ui.accessibleStatus
 
 /**
- * Estado vazio genérico (sem resultados / sem itens). Ícone dentro de um círculo com tom de
- * azul bem suave — uma "ilustração simples" sem precisar de um asset de imagem de verdade.
+ * Estado vazio genérico (sem resultados / sem itens): ilustração animada + título/subtítulo.
+ * A animação é sempre decorativa — quem carrega o significado para o TalkBack é o texto, já
+ * anunciado via [accessibleStatus] no container.
  */
 @Composable
 fun EmptyState(
     title: String,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
-    icon: ImageVector = Icons.Default.SearchOff,
 ) {
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(MaterialTheme.spacing.space24),
+            .padding(MaterialTheme.spacing.space24)
+            .accessibleStatus(
+                if (subtitle != null) {
+                    "$title. $subtitle"
+                } else {
+                    title
+                },
+            ),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Box(
-            modifier = Modifier
-                .size(88.dp)
-                .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f), CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                modifier = Modifier.size(36.dp),
-                tint = MaterialTheme.colorScheme.primary,
-            )
-        }
+        AnimatedIllustration(
+            animationRes = R.raw.empty_state,
+            size = 200.dp,
+            iterations = LottieConstants.IterateForever,
+        )
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium,

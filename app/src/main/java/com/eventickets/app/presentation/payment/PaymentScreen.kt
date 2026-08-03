@@ -12,15 +12,23 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -70,8 +78,11 @@ fun PaymentRoute(
  *
  * O comprador nunca é digitado: vem do usuário autenticado ([BuyerStatus]), exibido em um
  * [BuyerInfoCard] somente leitura. Enquanto carrega, mostra skeleton; se falhar, um
- * [ErrorView] com "Tentar novamente" — sem usuário autenticado, a navegação para o Login
- * acontece automaticamente (ver [PaymentViewModel.loadBuyer]).
+ * [ErrorView] com "Tentar novamente" — exceto quando a falha é sessão expirada/revogada
+ * ([BuyerStatus.SessionExpired]), caso em que o botão vira "Logue novamente" e leva direto ao
+ * Login (recarregar não adianta, a causa não é transiente). Sem usuário autenticado (sessão
+ * simplesmente ausente), a navegação para o Login acontece automaticamente, sem passar por
+ * nenhum desses estados de erro (ver [PaymentViewModel.loadBuyer]).
  */
 @Composable
 fun PaymentScreen(
@@ -96,7 +107,9 @@ fun PaymentScreen(
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
             topBar = {
-                AppTopBar(title = "Pagamento", onNavigateBack = { onEvent(PaymentEvent.BackClicked) })
+                AppTopBar(
+                    title = "Pagamento",
+                    onNavigateBack = { onEvent(PaymentEvent.BackClicked) })
             },
             bottomBar = {
                 PrimaryButton(
@@ -134,7 +147,11 @@ fun PaymentScreen(
 
                 Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.space8)) {
                     SectionTitle(text = "Comprador", style = MaterialTheme.typography.titleMedium)
-                    BuyerSection(buyer = state.buyer, onRetry = { onEvent(PaymentEvent.RetryLoadBuyer) })
+                    BuyerSection(
+                        buyer = state.buyer,
+                        onRetry = { onEvent(PaymentEvent.RetryLoadBuyer) },
+                        onReauthenticate = { onEvent(PaymentEvent.ReauthenticateClicked) },
+                    )
                 }
 
                 Card(
@@ -147,11 +164,20 @@ fun PaymentScreen(
                         modifier = Modifier.padding(MaterialTheme.spacing.space16),
                         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.space16),
                     ) {
-                        SectionTitle(text = "Forma de pagamento", style = MaterialTheme.typography.titleMedium)
+                        SectionTitle(
+                            text = "Forma de pagamento",
+                            style = MaterialTheme.typography.titleMedium
+                        )
                         PaymentMethodSelector(
                             selected = state.selectedMethod,
                             onSelected = { onEvent(PaymentEvent.MethodSelected(it)) },
                         )
+                        if (state.selectedMethod == PaymentMethod.CREDIT_CARD) {
+                            InstallmentsDropdown(
+                                selected = state.installments,
+                                onSelected = { onEvent(PaymentEvent.InstallmentsSelected(it)) },
+                            )
+                        }
                     }
                 }
             }
@@ -167,6 +193,7 @@ fun PaymentScreen(
 private fun BuyerSection(
     buyer: BuyerStatus,
     onRetry: () -> Unit,
+    onReauthenticate: () -> Unit,
 ) {
     when (buyer) {
         BuyerStatus.Loading -> SkeletonCard(showImage = false, lineCount = 2)
@@ -175,9 +202,16 @@ private fun BuyerSection(
             email = buyer.email,
             photoUrl = buyer.photoUrl,
         )
+
         is BuyerStatus.Error -> ErrorView(
             message = buyer.message.asString(),
             onRetry = onRetry,
+        )
+
+        is BuyerStatus.SessionExpired -> ErrorView(
+            message = buyer.message.asString(),
+            onRetry = onReauthenticate,
+            retryLabel = "Logue novamente",
         )
     }
 }
@@ -221,11 +255,21 @@ private fun PaymentMethodSelector(
     selected: PaymentMethod,
     onSelected: (PaymentMethod) -> Unit,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.space8)) {
+    Row(horizontalArrangement = Arrangement.SpaceBetween) {
         FilterChip(
             selected = selected == PaymentMethod.CREDIT_CARD,
             onClick = { onSelected(PaymentMethod.CREDIT_CARD) },
             label = { Text("Cartão de crédito") },
+            shape = MaterialTheme.shapes.medium,
+            colors = FilterChipDefaults.filterChipColors(
+                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
+                selectedLabelColor = MaterialTheme.colorScheme.primary,
+            ),
+        )
+        FilterChip(
+            selected = selected == PaymentMethod.DEBIT_CARD,
+            onClick = { onSelected(PaymentMethod.DEBIT_CARD) },
+            label = { Text("Cartão de débito") },
             shape = MaterialTheme.shapes.medium,
             colors = FilterChipDefaults.filterChipColors(
                 selectedContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
@@ -242,6 +286,57 @@ private fun PaymentMethodSelector(
                 selectedLabelColor = MaterialTheme.colorScheme.primary,
             ),
         )
+    }
+}
+
+private val installmentsOptions = listOf(
+    "À vista" to 1,
+    "2x" to 2,
+    "3x" to 3,
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun InstallmentsDropdown(
+    selected: Int,
+    onSelected: (Int) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    // Índice local (não só o valor) porque "À vista" e "1x" mapeiam para o mesmo installments=1
+    // — o texto exibido precisa lembrar qual dos dois foi clicado, não só o valor numérico.
+    var selectedIndex by remember(selected) {
+        mutableStateOf(installmentsOptions.indexOfFirst { it.second == selected }.coerceAtLeast(0))
+    }
+
+    ExposedDropdownMenuBox(
+        expanded = expanded,
+        onExpandedChange = { expanded = it },
+    ) {
+        OutlinedTextField(
+            value = installmentsOptions[selectedIndex].first,
+            onValueChange = {},
+            readOnly = true,
+            label = { Text("Parcelas") },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            modifier = Modifier
+                .menuAnchor()
+                .fillMaxWidth(),
+        )
+        ExposedDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+        ) {
+            installmentsOptions.forEachIndexed { index, (label, value) ->
+                DropdownMenuItem(
+                    text = { Text(label) },
+                    onClick = {
+                        selectedIndex = index
+                        expanded = false
+                        onSelected(value)
+                    },
+                )
+            }
+        }
     }
 }
 
@@ -295,6 +390,22 @@ private fun PaymentScreenBuyerErrorPreview() {
                 lines = listOf(CartLineUi("1", "Pista", "2x", "R$ 120,00", "R$ 240,00")),
                 totalText = "R$ 240,00",
                 buyer = BuyerStatus.Error(UiText.Dynamic("Não foi possível carregar seus dados.")),
+            ),
+            onEvent = {},
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun PaymentScreenBuyerSessionExpiredPreview() {
+    EventTicketsTheme {
+        PaymentScreen(
+            state = PaymentUiState(
+                eventTitle = "Festival de Verão",
+                lines = listOf(CartLineUi("1", "Pista", "2x", "R$ 120,00", "R$ 240,00")),
+                totalText = "R$ 240,00",
+                buyer = BuyerStatus.SessionExpired(UiText.Dynamic("Sua sessão expirou. Faça login novamente.")),
             ),
             onEvent = {},
         )

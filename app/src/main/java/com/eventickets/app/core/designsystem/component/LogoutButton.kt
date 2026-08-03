@@ -21,6 +21,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
 import com.eventickets.app.core.designsystem.theme.spacing
+import com.eventickets.app.core.ui.accessibleButton
 
 /**
  * Botão outlined de "Sair da sessão", em vermelho de erro — a única ação destrutiva do
@@ -34,7 +35,9 @@ fun LogoutButton(
 ) {
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier.height(52.dp),
+        modifier = modifier
+            .height(52.dp)
+            .accessibleButton("Sair da sessão"),
         shape = MaterialTheme.shapes.medium,
         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),

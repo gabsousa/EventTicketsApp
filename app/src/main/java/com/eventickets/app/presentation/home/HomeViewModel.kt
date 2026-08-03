@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.eventickets.app.core.result.Resource
 import com.eventickets.app.core.ui.toUiText
+import com.eventickets.app.domain.analytics.AnalyticsTracker
 import com.eventickets.app.domain.model.City
 import com.eventickets.app.domain.usecase.GetEventsByCityUseCase
 import com.eventickets.app.domain.usecase.GetFeaturedEventsUseCase
@@ -25,9 +26,13 @@ class HomeViewModel(
     private val getFeaturedEvents: GetFeaturedEventsUseCase,
     private val getEventsByCity: GetEventsByCityUseCase,
     private val observeSelectedCity: ObserveSelectedCityUseCase,
+    private val analytics: AnalyticsTracker,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(HomeUiState())
+    // Começa em loading: até a primeira emissão de observeSelectedCity() (DataStore) chegar e
+    // disparar load(), o estado padrão teria isLoading=false + listas vazias, o que renderiria
+    // como EmptyState ("Nenhum evento por aqui") por um instante em vez do skeleton.
+    private val _uiState = MutableStateFlow(HomeUiState(isLoading = true))
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
     private val _effects = Channel<HomeEffect>(Channel.BUFFERED)
@@ -39,6 +44,7 @@ class HomeViewModel(
     private var loadJob: Job? = null
 
     init {
+        analytics.logOpenHome()
         observeCity()
     }
 
@@ -47,7 +53,10 @@ class HomeViewModel(
         when (event) {
             HomeEvent.Retry -> load()
             HomeEvent.CityClicked -> emit(HomeEffect.OpenCityPicker)
-            is HomeEvent.EventClicked -> emit(HomeEffect.OpenEventDetails(event.eventId))
+            is HomeEvent.EventClicked -> {
+                analytics.logSelectEvent(event.eventId)
+                emit(HomeEffect.OpenEventDetails(event.eventId))
+            }
         }
     }
 

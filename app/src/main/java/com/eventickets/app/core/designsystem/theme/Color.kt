@@ -20,7 +20,9 @@ val Border = Color(0xFFE2E8F0)
 
 val Success = Color(0xFF10B981)
 val Warning = Color(0xFFF59E0B)
-val ErrorRed = Color(0xFFEF4444)
+
+/** ~4.83:1 sobre branco — atende WCAG AA (4.5:1) para texto normal; #EF4444 original ficava em ~3.76:1. */
+val ErrorRed = Color(0xFFDC2626)
 
 val TextPrimary = Color(0xFF0F172A)
 val TextSecondary = Color(0xFF64748B)

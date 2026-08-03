@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.eventickets.app.core.result.Resource
 import com.eventickets.app.core.ui.toUiText
+import com.eventickets.app.domain.analytics.AnalyticsTracker
 import com.eventickets.app.domain.model.City
 import com.eventickets.app.domain.usecase.GetCitiesUseCase
 import com.eventickets.app.domain.usecase.SelectCityUseCase
@@ -26,6 +27,7 @@ import kotlinx.coroutines.launch
 class CityPickerViewModel(
     private val getCities: GetCitiesUseCase,
     private val selectCity: SelectCityUseCase,
+    private val analytics: AnalyticsTracker,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(CityPickerUiState())
@@ -68,6 +70,7 @@ class CityPickerViewModel(
     private fun onCitySelected(cityId: String?) {
         viewModelScope.launch {
             val city = cityId?.let { id -> allCities.firstOrNull { it.id == id } }
+            analytics.logSelectCity(cityId)
             selectCity(city)
             _effects.send(CityPickerEffect.NavigateBack)
         }

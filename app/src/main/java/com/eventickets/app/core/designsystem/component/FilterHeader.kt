@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
 import com.eventickets.app.core.designsystem.theme.PillShape
 import com.eventickets.app.core.designsystem.theme.spacing
+import com.eventickets.app.core.ui.accessibleButton
 
 /**
  * Cabeçalho reutilizável usado no topo das abas (Home/Search/Tickets) no lugar de uma
@@ -37,7 +38,7 @@ fun FilterHeader(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.accessibleButton("Selecionar cidade. Atual: $cityName"),
         shape = PillShape,
         color = MaterialTheme.colorScheme.surface,
         shadowElevation = 3.dp,
@@ -64,7 +65,7 @@ fun FilterHeader(
             )
             Icon(
                 imageVector = Icons.Default.KeyboardArrowDown,
-                contentDescription = "Selecionar cidade",
+                contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(18.dp),
             )

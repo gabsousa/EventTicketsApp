@@ -4,8 +4,8 @@ import com.eventickets.app.domain.model.Purchase
 import com.eventickets.app.domain.repository.PurchaseRepository
 import kotlinx.coroutines.flow.Flow
 
-class ObserveFinishedPurchasesUseCase(
+class ObservePurchasesUseCase(
     private val repository: PurchaseRepository,
 ) {
-    operator fun invoke(): Flow<List<Purchase>> = repository.observeFinishedPurchases()
+    operator fun invoke(): Flow<List<Purchase>> = repository.observePurchases()
 }

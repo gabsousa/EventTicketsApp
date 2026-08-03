@@ -99,7 +99,12 @@ class CieloPaymentGateway(
             clientID = BuildConfig.CIELO_CLIENT_ID,
             reference = UUID.randomUUID().toString(),
             email = request.buyerEmail.takeIf { it.isNotBlank() },
-            installments = 0,
+            // Conforme documentação Cielo LIO: 0 = à vista; 2+ = número de parcelas.
+            installments = if (request.method == PaymentMethod.CREDIT_CARD && request.installments > 1) {
+                request.installments
+            } else {
+                0
+            },
             items = request.cart.selections.map { selection ->
                 CieloItemDto(
                     name = selection.ticketType.name,
@@ -109,7 +114,7 @@ class CieloPaymentGateway(
                     unitPrice = selection.ticketType.price.cents.toInt(),
                 )
             },
-            paymentCode = request.method.toCieloCode(),
+            paymentCode = request.toCieloPaymentCode(),
             value = request.cart.total.cents.toString(),
         )
         return json.encodeToString(dto)
@@ -148,8 +153,14 @@ class CieloPaymentGateway(
         }
     }
 
-    private fun PaymentMethod.toCieloCode(): String = when (this) {
-        PaymentMethod.CREDIT_CARD -> "CREDITO_AVISTA"
+    /**
+     * Códigos conforme o manual de integração da Cielo LIO
+     * (https://developercielo.github.io/manual/cielo-lio): CREDITO_PARCELADO_LOJA é o
+     * parcelamento sem juros custeado pela loja; DEBITO_AVISTA é o único código de débito.
+     */
+    private fun PaymentRequest.toCieloPaymentCode(): String = when (method) {
+        PaymentMethod.CREDIT_CARD -> if (installments > 1) "CREDITO_PARCELADO_LOJA" else "CREDITO_AVISTA"
+        PaymentMethod.DEBIT_CARD -> "DEBITO_AVISTA"
         PaymentMethod.PIX -> "PIX"
     }
 

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.eventickets.app.core.result.Resource
 import com.eventickets.app.core.ui.toUiText
+import com.eventickets.app.domain.analytics.AnalyticsTracker
 import com.eventickets.app.domain.usecase.LoginUseCase
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,6 +22,7 @@ import kotlinx.coroutines.launch
  */
 class LoginViewModel(
     private val login: LoginUseCase,
+    private val analytics: AnalyticsTracker,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(LoginUiState())
@@ -46,13 +48,17 @@ class LoginViewModel(
             _uiState.value = current.copy(isLoading = true, errorMessage = null)
             when (val result = login(current.email.trim(), current.password)) {
                 is Resource.Success -> {
+                    analytics.logLogin()
                     _uiState.value = _uiState.value.copy(isLoading = false)
                     emit(LoginEffect.NavigateToHome)
                 }
-                is Resource.Failure -> _uiState.value = _uiState.value.copy(
-                    isLoading = false,
-                    errorMessage = result.error.toUiText(),
-                )
+                is Resource.Failure -> {
+                    analytics.logLoginFailed(result.error::class.simpleName.orEmpty())
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        errorMessage = result.error.toUiText(),
+                    )
+                }
             }
         }
     }

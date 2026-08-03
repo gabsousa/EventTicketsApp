@@ -33,6 +33,7 @@ fun AppSearchBar(
         modifier = modifier.fillMaxWidth(),
         singleLine = true,
         shape = MaterialTheme.shapes.medium,
+        label = { Text(placeholder) },
         placeholder = { Text(placeholder, style = MaterialTheme.typography.bodyMedium) },
         leadingIcon = {
             Icon(

@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
+import com.eventickets.app.core.ui.accessibleHeading
 
 /** Cabeçalho do [TicketDialog]: apenas o título "Ingresso". */
 @Composable
@@ -15,7 +16,7 @@ fun TicketDialogHeader(modifier: Modifier = Modifier) {
         text = "Ingresso",
         style = MaterialTheme.typography.titleLarge,
         color = MaterialTheme.colorScheme.onSurface,
-        modifier = modifier,
+        modifier = modifier.accessibleHeading(),
     )
 }
 

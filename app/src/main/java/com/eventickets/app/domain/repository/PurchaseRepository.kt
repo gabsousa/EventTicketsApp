@@ -7,16 +7,17 @@ import com.eventickets.app.domain.model.Purchase
 import kotlinx.coroutines.flow.Flow
 
 /**
- * Responsável por materializar uma compra confirmada e por expor as compras já realizadas
- * (Room é a única fonte — não existe backend para sincronizar compras, elas nascem no
- * próprio aparelho no momento da confirmação de pagamento).
+ * Responsável por materializar uma compra confirmada e por expor os ingressos do usuário
+ * autenticado. Cloud Firestore (`tickets/{ticketId}`) é a única fonte — não existe cache local
+ * próprio, o offline é o do próprio SDK do Firestore.
  *
- * Ativos/encerrados são duas consultas [Flow] separadas (a data de corte é decidida em SQL,
- * em [com.eventickets.app.data.local.dao.PurchaseDao]) — Single Source of Truth: só um lugar
- * decide o que é "ativo".
+ * [observePurchases] traz TODOS os ingressos (comprados + cancelados) ordenados por data de
+ * compra; a separação por aba é uma simples filtragem por `status`, feita pela ViewModel — não
+ * há regra de negócio nessa separação (ao contrário do antigo corte por data "ativo/encerrado"),
+ * então não precisa de uma consulta própria.
  */
 interface PurchaseRepository {
     suspend fun confirmPurchase(cart: Cart, payment: PaymentConfirmation, userId: String): Resource<List<Purchase>>
-    fun observeActivePurchases(): Flow<List<Purchase>>
-    fun observeFinishedPurchases(): Flow<List<Purchase>>
+    fun observePurchases(): Flow<List<Purchase>>
+    suspend fun cancelPurchase(purchaseId: String): Resource<Unit>
 }

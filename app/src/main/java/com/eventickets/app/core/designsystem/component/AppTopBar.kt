@@ -11,6 +11,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
+import com.eventickets.app.core.ui.accessibleButton
+import com.eventickets.app.core.ui.accessibleHeading
 
 /**
  * TopBar padrão. Recebe apenas dados + callbacks; não conhece navegação nem ViewModel.
@@ -26,13 +28,16 @@ fun AppTopBar(
 ) {
     TopAppBar(
         modifier = modifier,
-        title = { Text(text = title) },
+        title = { Text(text = title, modifier = Modifier.accessibleHeading()) },
         navigationIcon = {
             if (onNavigateBack != null) {
-                IconButton(onClick = onNavigateBack) {
+                IconButton(
+                    onClick = onNavigateBack,
+                    modifier = Modifier.accessibleButton("Voltar"),
+                ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Voltar",
+                        contentDescription = null,
                     )
                 }
             }

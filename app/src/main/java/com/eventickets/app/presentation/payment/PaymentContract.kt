@@ -26,7 +26,6 @@ sealed interface PaymentStatus {
     data object Loading : PaymentStatus
     data object Success : PaymentStatus
     data class Failure(val message: UiText) : PaymentStatus
-    data object Cancelled : PaymentStatus
 }
 
 /**
@@ -43,6 +42,8 @@ sealed interface BuyerStatus {
         val photoUrl: String?,
     ) : BuyerStatus
     data class Error(val message: UiText) : BuyerStatus
+    /** Sessão expirada/revogada — recarregar não resolve, precisa logar de novo. */
+    data class SessionExpired(val message: UiText) : BuyerStatus
 }
 
 @Immutable
@@ -52,6 +53,8 @@ data class PaymentUiState(
     val totalText: String = "",
     val buyer: BuyerStatus = BuyerStatus.Loading,
     val selectedMethod: PaymentMethod = PaymentMethod.CREDIT_CARD,
+    /** Só relevante para [PaymentMethod.CREDIT_CARD]: 1 (à vista) ou 3 (parcelado sem juros). */
+    val installments: Int = 1,
     val status: PaymentStatus = PaymentStatus.Idle,
 ) {
     val isProcessing: Boolean
@@ -64,10 +67,12 @@ data class PaymentUiState(
 
 sealed interface PaymentEvent {
     data class MethodSelected(val method: PaymentMethod) : PaymentEvent
+    data class InstallmentsSelected(val installments: Int) : PaymentEvent
     data object PayClicked : PaymentEvent
     data object BackClicked : PaymentEvent
     data object ErrorDismissed : PaymentEvent
     data object RetryLoadBuyer : PaymentEvent
+    data object ReauthenticateClicked : PaymentEvent
 }
 
 sealed interface PaymentEffect {

@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
+import com.eventickets.app.core.ui.accessibleButton
 
 /**
  * Botões do Design System. Encapsulam altura, forma (16dp — "Botões" na identidade
@@ -36,10 +37,21 @@ fun PrimaryButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     loading: Boolean = false,
+    accessibilityLabel: String = text,
 ) {
     Button(
         onClick = onClick,
-        modifier = modifier.height(52.dp),
+        modifier = modifier
+            .height(52.dp)
+            .accessibleButton(
+                label = accessibilityLabel,
+                enabled = enabled && !loading,
+                state = when {
+                    loading -> "Carregando"
+                    !enabled -> "Desabilitado"
+                    else -> null
+                },
+            ),
         enabled = enabled && !loading,
         shape = MaterialTheme.shapes.medium,
         elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp, pressedElevation = 1.dp),
@@ -56,10 +68,21 @@ fun SecondaryButton(
     enabled: Boolean = true,
     loading: Boolean = false,
     icon: ImageVector? = null,
+    accessibilityLabel: String = text,
 ) {
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier.height(52.dp),
+        modifier = modifier
+            .height(52.dp)
+            .accessibleButton(
+                label = accessibilityLabel,
+                enabled = enabled && !loading,
+                state = when {
+                    loading -> "Carregando"
+                    !enabled -> "Desabilitado"
+                    else -> null
+                },
+            ),
         enabled = enabled && !loading,
         shape = MaterialTheme.shapes.medium,
     ) {

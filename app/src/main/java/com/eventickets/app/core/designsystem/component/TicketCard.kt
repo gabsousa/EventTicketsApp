@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.ConfirmationNumber
 import androidx.compose.material.icons.filled.EventBusy
 import androidx.compose.material.icons.filled.LocalActivity
@@ -39,14 +40,17 @@ import androidx.compose.ui.unit.dp
 import com.eventickets.app.core.designsystem.theme.CardImageTopShape
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
 import com.eventickets.app.core.designsystem.theme.spacing
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 
 /**
  * Card de ingresso do Design System, com a linguagem visual de um canhoto de ingresso real
  * (faixa superior + picote + QR Code). Recebe apenas dados já formatados (String) — sem
  * dependência do modelo de domínio/apresentação, reutilizável em qualquer lista de ingressos.
  *
- * `isEnded` alterna entre duas variantes SEM duplicar o layout: ativo mostra a faixa em azul
- * e o QR Code; encerrado fica acinzentado, com um selo "Evento encerrado" sobre a faixa.
+ * `isCancelled` alterna entre duas variantes SEM duplicar o layout: comprado mostra a faixa em
+ * azul e o QR Code; cancelado fica acinzentado, com um selo "CANCELADO" sobre a faixa.
  */
 @Composable
 fun TicketCard(
@@ -56,16 +60,18 @@ fun TicketCard(
     cityText: String,
     venueText: String,
     qrCodeContent: String,
-    isEnded: Boolean,
+    isCancelled: Boolean,
     onViewTicketClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onCancelClick: (() -> Unit)? = null,
+    isCancelling: Boolean = false,
 ) {
-    val contentColor = if (isEnded) {
+    val contentColor = if (isCancelled) {
         MaterialTheme.colorScheme.onSurfaceVariant
     } else {
         MaterialTheme.colorScheme.onSurface
     }
-    val bannerBrush = if (isEnded) {
+    val bannerBrush = if (isCancelled) {
         Brush.linearGradient(
             listOf(
                 MaterialTheme.colorScheme.outline,
@@ -82,7 +88,12 @@ fun TicketCard(
     }
 
     Card(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics {
+                contentDescription = "Ingresso para $eventTitle, $ticketTypeName"
+                stateDescription = if (isCancelled) "Ingresso cancelado" else "Ingresso comprado"
+            },
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
@@ -102,9 +113,9 @@ fun TicketCard(
                     tint = MaterialTheme.colorScheme.surface,
                     modifier = Modifier.size(32.dp),
                 )
-                if (isEnded) {
+                if (isCancelled) {
                     Text(
-                        text = "EVENTO ENCERRADO",
+                        text = "CANCELADO",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.surface,
                         modifier = Modifier
@@ -119,7 +130,11 @@ fun TicketCard(
                 }
             }
 
-            Column(Modifier.padding(MaterialTheme.spacing.space16)) {
+            Column(
+                Modifier
+                    .padding(MaterialTheme.spacing.space16)
+                    .semantics(mergeDescendants = true) {},
+            ) {
                 Text(
                     text = eventTitle,
                     style = MaterialTheme.typography.titleMedium,
@@ -150,8 +165,8 @@ fun TicketCard(
                 )
                 TicketInfoRow(
                     icon = Icons.Default.ConfirmationNumber,
-                    text = "$ticketTypeName",
-                    tint = if (isEnded) contentColor else MaterialTheme.colorScheme.primary,
+                    text = ticketTypeName,
+                    tint = if (isCancelled) contentColor else MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(top = MaterialTheme.spacing.space12),
                 )
             }
@@ -164,15 +179,15 @@ fun TicketCard(
                     .padding(MaterialTheme.spacing.space16),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                if (isEnded) {
+                if (isCancelled) {
                     Icon(
                         imageVector = Icons.Default.EventBusy,
-                        contentDescription = null,
+                        contentDescription = "Ingresso cancelado",
                         tint = contentColor,
                         modifier = Modifier.padding(bottom = MaterialTheme.spacing.space4),
                     )
                     Text(
-                        text = "Evento encerrado",
+                        text = "Ingresso cancelado",
                         style = MaterialTheme.typography.labelLarge,
                         color = contentColor,
                     )
@@ -180,7 +195,7 @@ fun TicketCard(
                     // Placeholder do QR. Em produção, renderize um bitmap a partir de qrCodeContent.
                     Icon(
                         imageVector = Icons.Default.QrCode2,
-                        contentDescription = "QR Code do ingresso",
+                        contentDescription = "QR Code do ingresso para $eventTitle",
                         tint = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier
                             .size(56.dp)
@@ -197,10 +212,24 @@ fun TicketCard(
                     text = "Visualizar ingresso",
                     onClick = onViewTicketClick,
                     icon = Icons.Default.QrCode2,
+                    accessibilityLabel = "Visualizar ingresso de $eventTitle",
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = MaterialTheme.spacing.space16),
                 )
+
+                if (!isCancelled && onCancelClick != null) {
+                    SecondaryButton(
+                        text = "Cancelar ingresso",
+                        onClick = onCancelClick,
+                        icon = Icons.Default.Cancel,
+                        loading = isCancelling,
+                        accessibilityLabel = "Cancelar ingresso de $eventTitle",
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = MaterialTheme.spacing.space8),
+                    )
+                }
             }
         }
     }
@@ -213,7 +242,10 @@ private fun TicketInfoRow(
     tint: Color,
     modifier: Modifier = Modifier,
 ) {
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier = modifier.semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
@@ -281,8 +313,9 @@ private fun TicketCardActivePreview() {
             cityText = "São Paulo, SP",
             venueText = "Allianz Parque",
             qrCodeContent = "TCKT:abc123:xyz",
-            isEnded = false,
+            isCancelled = false,
             onViewTicketClick = {},
+            onCancelClick = {},
             modifier = Modifier.padding(16.dp),
         )
     }
@@ -290,7 +323,7 @@ private fun TicketCardActivePreview() {
 
 @Preview(showBackground = true)
 @Composable
-private fun TicketCardEndedPreview() {
+private fun TicketCardCancelledPreview() {
     EventTicketsTheme {
         TicketCard(
             eventTitle = "Stand-up Comedy Night",
@@ -299,7 +332,7 @@ private fun TicketCardEndedPreview() {
             cityText = "São Paulo, SP",
             venueText = "Teatro Municipal",
             qrCodeContent = "TCKT:def456:xyz",
-            isEnded = true,
+            isCancelled = true,
             onViewTicketClick = {},
             modifier = Modifier.padding(16.dp),
         )

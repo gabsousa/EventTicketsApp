@@ -1,5 +1,6 @@
 package com.eventickets.app.di
 
+import com.eventickets.app.domain.usecase.CancelTicketUseCase
 import com.eventickets.app.domain.usecase.ClearCheckoutUseCase
 import com.eventickets.app.domain.usecase.GetCheckoutCartUseCase
 import com.eventickets.app.domain.usecase.GetCitiesUseCase
@@ -7,10 +8,10 @@ import com.eventickets.app.domain.usecase.GetCurrentUserUseCase
 import com.eventickets.app.domain.usecase.GetEventDetailsUseCase
 import com.eventickets.app.domain.usecase.GetEventsByCityUseCase
 import com.eventickets.app.domain.usecase.GetFeaturedEventsUseCase
+import com.eventickets.app.domain.usecase.IsUserAuthenticatedUseCase
 import com.eventickets.app.domain.usecase.LoginUseCase
 import com.eventickets.app.domain.usecase.LogoutUseCase
-import com.eventickets.app.domain.usecase.ObserveActivePurchasesUseCase
-import com.eventickets.app.domain.usecase.ObserveFinishedPurchasesUseCase
+import com.eventickets.app.domain.usecase.ObservePurchasesUseCase
 import com.eventickets.app.domain.usecase.ObserveSearchSortOrderUseCase
 import com.eventickets.app.domain.usecase.ObserveSelectedCityUseCase
 import com.eventickets.app.domain.usecase.PurchaseTicketsUseCase
@@ -34,8 +35,8 @@ val useCaseModule = module {
     factoryOf(::GetCitiesUseCase)
     factoryOf(::ObserveSelectedCityUseCase)
     factoryOf(::SelectCityUseCase)
-    factoryOf(::ObserveActivePurchasesUseCase)
-    factoryOf(::ObserveFinishedPurchasesUseCase)
+    factoryOf(::ObservePurchasesUseCase)
+    factoryOf(::CancelTicketUseCase)
     factoryOf(::ObserveSearchSortOrderUseCase)
     factoryOf(::SetSearchSortOrderUseCase)
     factoryOf(::PurchaseTicketsUseCase)
@@ -43,6 +44,7 @@ val useCaseModule = module {
     factoryOf(::GetCheckoutCartUseCase)
     factoryOf(::ClearCheckoutUseCase)
     factoryOf(::GetCurrentUserUseCase)
+    factoryOf(::IsUserAuthenticatedUseCase)
     factoryOf(::LoginUseCase)
     factoryOf(::LogoutUseCase)
     factoryOf(::RegisterUseCase)

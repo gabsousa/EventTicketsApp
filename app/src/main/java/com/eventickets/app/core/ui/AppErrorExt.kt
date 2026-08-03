@@ -24,8 +24,7 @@ fun AppError.toUiText(): UiText = when (this) {
     AppError.PaymentCancelled -> UiText.Resource(R.string.error_payment_cancelled)
     AppError.EmptyCart -> UiText.Resource(R.string.error_empty_cart)
     AppError.QuantityUnavailable -> UiText.Resource(R.string.error_quantity_unavailable)
-    AppError.LocalFileNotFound -> UiText.Resource(R.string.error_local_file_not_found)
-    is AppError.LocalDataCorrupted -> UiText.Resource(R.string.error_local_data_corrupted)
-    AppError.LocalDatabaseError -> UiText.Resource(R.string.error_local_database)
+    AppError.TooManyRequests -> UiText.Resource(R.string.error_too_many_requests)
+    AppError.TransactionConflict -> UiText.Resource(R.string.error_transaction_conflict)
     is AppError.Unknown -> UiText.Resource(R.string.error_unknown)
 }

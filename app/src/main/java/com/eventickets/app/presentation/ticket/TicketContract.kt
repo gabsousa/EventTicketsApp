@@ -7,27 +7,33 @@ import com.eventickets.app.core.ui.cityLabel
 @Immutable
 data class TicketUi(
     val id: String,
+    val eventId: String,
     val eventTitle: String,
     val dateText: String,
     val venueText: String,
     val cityText: String,
     val ticketTypeName: String,
     val qrCodeContent: String,
+    val isCancelled: Boolean,
 )
 
 enum class TicketTab(val label: String) {
-    ACTIVE("Ativos"),
-    ENDED("Encerrados"),
+    PURCHASED("Comprados"),
+    CANCELLED("Cancelados"),
 }
 
 @Immutable
 data class TicketUiState(
     val isLoading: Boolean = false,
     val selectedCityName: String? = null,
-    val selectedTab: TicketTab = TicketTab.ACTIVE,
-    val activeTickets: List<TicketUi> = emptyList(),
-    val endedTickets: List<TicketUi> = emptyList(),
+    val selectedTab: TicketTab = TicketTab.PURCHASED,
+    val purchasedTickets: List<TicketUi> = emptyList(),
+    val cancelledTickets: List<TicketUi> = emptyList(),
     val errorMessage: UiText? = null,
+    /** Ingresso com o diálogo de confirmação de cancelamento aberto. */
+    val ticketPendingCancelId: String? = null,
+    /** Ingresso cuja chamada de cancelamento está em voo — desabilita o botão daquele card. */
+    val cancellingTicketId: String? = null,
 ) {
     /** Rótulo exibido no [FilterHeader][com.eventickets.app.core.designsystem.component.FilterHeader]. */
     val cityLabel: String
@@ -36,8 +42,8 @@ data class TicketUiState(
     /** Lista da aba atualmente selecionada — a tela nunca decide qual lista mostrar. */
     val visibleTickets: List<TicketUi>
         get() = when (selectedTab) {
-            TicketTab.ACTIVE -> activeTickets
-            TicketTab.ENDED -> endedTickets
+            TicketTab.PURCHASED -> purchasedTickets
+            TicketTab.CANCELLED -> cancelledTickets
         }
 
     val isEmpty: Boolean
@@ -48,8 +54,14 @@ sealed interface TicketEvent {
     data object Retry : TicketEvent
     data object CityClicked : TicketEvent
     data class TabSelected(val tab: TicketTab) : TicketEvent
+    data class CancelClicked(val ticketId: String) : TicketEvent
+    data object CancelDismissed : TicketEvent
+    data object CancelConfirmed : TicketEvent
 }
 
 sealed interface TicketEffect {
     data object OpenCityPicker : TicketEffect
+    data class ShowCancelError(val message: UiText) : TicketEffect
+    /** Sem sessão ativa ao abrir a aba — "Meus ingressos" exige login. */
+    data object NavigateToLogin : TicketEffect
 }

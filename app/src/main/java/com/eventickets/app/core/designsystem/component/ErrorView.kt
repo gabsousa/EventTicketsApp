@@ -6,12 +6,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,8 +16,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.airbnb.lottie.compose.LottieConstants
+import com.eventickets.app.R
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
 import com.eventickets.app.core.designsystem.theme.spacing
+import com.eventickets.app.core.ui.accessibleStatus
 
 /**
  * Visão de erro reutilizável com ação opcional de "tentar novamente" — um card branco
@@ -33,11 +32,13 @@ fun ErrorView(
     message: String,
     modifier: Modifier = Modifier,
     onRetry: (() -> Unit)? = null,
+    retryLabel: String = "Tentar novamente",
 ) {
     Box(
         modifier = modifier
             .fillMaxSize()
-            .padding(MaterialTheme.spacing.space24),
+            .padding(MaterialTheme.spacing.space24)
+            .accessibleStatus("Erro: $message"),
         contentAlignment = Alignment.Center,
     ) {
         Card(
@@ -52,13 +53,11 @@ fun ErrorView(
                     .padding(MaterialTheme.spacing.space24),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Icon(
-                    imageVector = Icons.Default.CloudOff,
-                    contentDescription = null,
-                    modifier = Modifier
-                        .size(40.dp)
-                        .padding(bottom = MaterialTheme.spacing.space16),
-                    tint = MaterialTheme.colorScheme.error,
+                AnimatedIllustration(
+                    animationRes = R.raw.error,
+                    size = 96.dp,
+                    iterations = LottieConstants.IterateForever,
+                    modifier = Modifier.padding(bottom = MaterialTheme.spacing.space16),
                 )
                 Text(
                     text = message,
@@ -68,7 +67,7 @@ fun ErrorView(
                 )
                 if (onRetry != null) {
                     PrimaryButton(
-                        text = "Tentar novamente",
+                        text = retryLabel,
                         onClick = onRetry,
                         modifier = Modifier
                             .fillMaxWidth()

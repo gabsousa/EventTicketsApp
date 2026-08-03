@@ -47,6 +47,7 @@ fun TicketDialog(
     qrCodeContent: String,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    isCancelled: Boolean = false,
 ) {
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { visible = true }
@@ -92,6 +93,8 @@ fun TicketDialog(
                     )
                     TicketQRCode(
                         qrCodeContent = qrCodeContent,
+                        eventTitle = eventTitle,
+                        isCancelled = isCancelled,
                         modifier = Modifier.padding(top = MaterialTheme.spacing.space24),
                     )
                     PrimaryButton(

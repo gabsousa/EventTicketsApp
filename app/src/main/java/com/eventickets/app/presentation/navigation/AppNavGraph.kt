@@ -4,8 +4,11 @@ import android.os.SystemClock
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -16,6 +19,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.eventickets.app.core.designsystem.component.AppBottomNavigation
+import com.eventickets.app.domain.session.SessionManager
 import com.eventickets.app.presentation.citypicker.CityPickerRoute
 import com.eventickets.app.presentation.eventdetails.EventDetailsRoute
 import com.eventickets.app.presentation.home.HomeRoute
@@ -26,6 +30,7 @@ import com.eventickets.app.presentation.purchasesuccess.PurchaseSuccessRoute
 import com.eventickets.app.presentation.register.RegisterRoute
 import com.eventickets.app.presentation.search.SearchRoute
 import com.eventickets.app.presentation.ticket.TicketRoute
+import org.koin.compose.koinInject
 
 /**
  * Grafo de navegação único do app. É o ÚNICO lugar que conhece o [NavHostController];
@@ -57,14 +62,38 @@ import com.eventickets.app.presentation.ticket.TicketRoute
  * legítimas e distintas que podem acontecer a poucos milissegundos uma da outra; debounce-las
  * juntas com o mesmo cronômetro do pop já causou uma regressão real (o redirecionamento para
  * Login era descartado silenciosamente).
+ *
+ * Sessão revogada por fora do app (ex.: conta apagada direto no Firebase Console): o próprio
+ * Firebase Authentication detecta isso numa tentativa de renovar o token e faz um logout local
+ * automático — sem isso, o app continuaria "logado" mostrando telas vazias indefinidamente. O
+ * [SessionManager.observeAuthState] é observado aqui, no topo do grafo, e uma transição de
+ * autenticado -> não-autenticado (nunca o estado inicial, que é navegação normal para
+ * Home/Search sem sessão) redireciona para Login do mesmo jeito que um logout manual.
  */
 @Composable
 fun AppNavGraph(
     navController: NavHostController = rememberNavController(),
+    sessionManager: SessionManager = koinInject(),
 ) {
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
     val showBottomBar = bottomNavItems.any { it.route == currentRoute }
     val lastPopAtMs = remember { LongArray(1) }
+    var wasAuthenticated by remember { mutableStateOf<Boolean?>(null) }
+
+    LaunchedEffect(Unit) {
+        sessionManager.observeAuthState().collect { isAuthenticated ->
+            val previous = wasAuthenticated
+            wasAuthenticated = isAuthenticated
+            val sessionJustDied = previous == true && !isAuthenticated
+            val alreadyOnAuthScreen = currentRoute == Destinations.LOGIN || currentRoute == Destinations.REGISTER
+            if (sessionJustDied && !alreadyOnAuthScreen) {
+                navController.navigate(Destinations.LOGIN) {
+                    popUpTo(navController.graph.id) { inclusive = true }
+                    launchSingleTop = true
+                }
+            }
+        }
+    }
 
     fun guardedPop() {
         val now = SystemClock.uptimeMillis()
@@ -125,6 +154,13 @@ fun AppNavGraph(
                 TicketRoute(
                     onOpenCityPicker = {
                         navController.navigate(Destinations.CITY_PICKER) { launchSingleTop = true }
+                    },
+                    onNavigateToLogin = {
+                        // Sem sessão: mesmo padrão do Profile/Payment — limpa todo o grafo, o
+                        // botão voltar não deve retornar a uma aba que exige login.
+                        navController.navigate(Destinations.LOGIN) {
+                            popUpTo(navController.graph.id) { inclusive = true }
+                        }
                     },
                 )
             }

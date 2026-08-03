@@ -4,7 +4,6 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.serialization")
-    id("com.google.devtools.ksp")
     id("com.google.gms.google-services")
     id("com.google.firebase.crashlytics")
 }
@@ -124,6 +123,9 @@ dependencies {
     // ---------- Imagens: Coil ----------
     implementation("io.coil-kt:coil-compose:2.6.0")
 
+    // ---------- Animações: Lottie ----------
+    implementation("com.airbnb.android:lottie-compose:6.4.0")
+
     // ---------- Firebase ----------
     implementation(platform("com.google.firebase:firebase-bom:33.5.1"))
     implementation("com.google.firebase:firebase-auth-ktx")
@@ -132,11 +134,6 @@ dependencies {
     implementation("com.google.firebase:firebase-crashlytics-ktx")
     // Ponte suspend/await para Task<T> do Firebase (signInWithEmailAndPassword, .get(), etc.).
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.8.1")
-
-    // ---------- Cache local: Room ----------
-    implementation("androidx.room:room-runtime:2.6.1")
-    implementation("androidx.room:room-ktx:2.6.1")
-    ksp("androidx.room:room-compiler:2.6.1")
 
     // ---------- Preferências do usuário: DataStore ----------
     // Cidade selecionada e ordenação da Search — nunca Room para isso (não é dado de catálogo).

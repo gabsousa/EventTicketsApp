@@ -20,6 +20,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
 import com.eventickets.app.core.designsystem.theme.spacing
+import com.eventickets.app.core.ui.accessibleButton
+import com.eventickets.app.core.ui.accessibleStatus
 
 /**
  * Seletor de quantidade (stepper). Stateless: valor + limites vêm de fora; toda regra de
@@ -42,13 +44,19 @@ fun QuantitySelector(
         FilledIconButton(
             onClick = onDecrement,
             enabled = canDecrement,
-            modifier = Modifier.size(48.dp),
+            modifier = Modifier
+                .size(48.dp)
+                .accessibleButton(
+                    label = "Remover um ingresso",
+                    enabled = canDecrement,
+                    state = if (canDecrement) null else "Desabilitado",
+                ),
             colors = IconButtonDefaults.filledIconButtonColors(
                 containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
                 contentColor = MaterialTheme.colorScheme.primary,
             ),
         ) {
-            Icon(Icons.Default.Remove, contentDescription = "Remover um")
+            Icon(Icons.Default.Remove, contentDescription = null)
         }
 
         Text(
@@ -56,19 +64,27 @@ fun QuantitySelector(
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
-            modifier = Modifier.widthIn(min = 32.dp),
+            modifier = Modifier
+                .widthIn(min = 32.dp)
+                .accessibleStatus("Quantidade selecionada: $quantity"),
         )
 
         FilledIconButton(
             onClick = onIncrement,
             enabled = canIncrement,
-            modifier = Modifier.size(48.dp),
+            modifier = Modifier
+                .size(48.dp)
+                .accessibleButton(
+                    label = "Adicionar um ingresso",
+                    enabled = canIncrement,
+                    state = if (canIncrement) null else "Desabilitado",
+                ),
             colors = IconButtonDefaults.filledIconButtonColors(
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
             ),
         ) {
-            Icon(Icons.Default.Add, contentDescription = "Adicionar um")
+            Icon(Icons.Default.Add, contentDescription = null)
         }
     }
 }

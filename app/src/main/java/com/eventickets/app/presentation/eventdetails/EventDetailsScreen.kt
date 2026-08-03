@@ -49,6 +49,7 @@ import com.eventickets.app.core.designsystem.theme.CardImageTopShape
 import com.eventickets.app.core.designsystem.theme.EventTicketsTheme
 import com.eventickets.app.core.designsystem.theme.spacing
 import com.eventickets.app.core.ui.UiText
+import com.eventickets.app.core.ui.accessibleButton
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
@@ -137,7 +138,9 @@ private fun FloatingBackButton(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.size(40.dp),
+        modifier = modifier
+            .size(48.dp)
+            .accessibleButton("Voltar"),
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
         shadowElevation = 2.dp,
@@ -145,7 +148,7 @@ private fun FloatingBackButton(
         Box(contentAlignment = Alignment.Center) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Voltar",
+                contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurface,
             )
         }

@@ -1,0 +1,42 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // users/{uid} — perfil do usuário autenticado. Só o próprio dono lê/cria/atualiza; nunca apagado.
+    match /users/{uid} {
+      allow read, update: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid;
+      allow delete: if false;
+    }
+
+    // events/{eventId} — catálogo público de leitura. Nenhum client cria/apaga eventos (isso é
+    // feito via script de seed com credenciais de admin, fora do app). O único write permitido a
+    // um usuário autenticado é o ajuste de `availableTickets` feito pelas transações de
+    // compra/cancelamento — e mesmo assim só esse campo pode mudar, e nunca para um valor negativo.
+    match /events/{eventId} {
+      allow read: if true;
+      allow create, delete: if false;
+      allow update: if request.auth != null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['availableTickets'])
+        && request.resource.data.availableTickets is int
+        && request.resource.data.availableTickets >= 0;
+    }
+
+    // tickets/{ticketId} — ingressos do usuário autenticado. Cada um só lê/cria/cancela os
+    // próprios; nunca visualiza ou altera ingressos de outra pessoa. "Cancelar" é a única
+    // atualização permitida (status + cancelledAt) — nunca reabrir um ticket cancelado nem
+    // alterar quantidade/valor/dono depois de criado. Nenhum delete (histórico permanece).
+    match /tickets/{ticketId} {
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow create: if request.auth != null
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == 'PURCHASED';
+      allow update: if request.auth != null
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'cancelledAt'])
+        && request.resource.data.status == 'CANCELLED';
+      allow delete: if false;
+    }
+  }
+}

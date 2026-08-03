@@ -30,6 +30,7 @@ class PurchaseTicketsUseCase(
         cardToken: String?,
         buyerEmail: String,
         userId: String,
+        installments: Int = 1,
     ): Resource<List<Purchase>> {
 
         if (cart.isEmpty) return Resource.Failure(AppError.EmptyCart)
@@ -45,6 +46,7 @@ class PurchaseTicketsUseCase(
             method = method,
             cardToken = cardToken,
             buyerEmail = buyerEmail,
+            installments = if (method == PaymentMethod.CREDIT_CARD) installments else 1,
         )
 
         return when (val payment = paymentGateway.charge(request)) {

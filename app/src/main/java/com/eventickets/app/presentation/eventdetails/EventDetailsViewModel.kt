@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.eventickets.app.core.result.Resource
 import com.eventickets.app.core.ui.toUiText
 import com.eventickets.app.core.util.EventFormatter
+import com.eventickets.app.domain.analytics.AnalyticsTracker
 import com.eventickets.app.domain.model.Cart
 import com.eventickets.app.domain.model.EventDetails
 import com.eventickets.app.domain.model.Money
@@ -35,6 +36,7 @@ class EventDetailsViewModel(
     savedStateHandle: SavedStateHandle,
     private val getEventDetails: GetEventDetailsUseCase,
     private val startCheckout: StartCheckoutUseCase,
+    private val analytics: AnalyticsTracker,
 ) : ViewModel() {
 
     private val eventId: String =
@@ -76,6 +78,11 @@ class EventDetailsViewModel(
                     details = result.data
                     quantities.clear()
                     render()
+                    analytics.logViewEvent(
+                        eventId = result.data.event.id,
+                        category = result.data.event.category.name,
+                        city = result.data.event.city.name,
+                    )
                 }
                 is Resource.Failure -> _uiState.value = _uiState.value.copy(
                     isLoading = false,

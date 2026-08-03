@@ -10,8 +10,8 @@ enum class EventCategory { MUSIC, SPORTS, THEATER, STANDUP, FESTIVAL, OTHER }
  * decisão de venda/checkout modelada separadamente em [TicketType]).
  *
  * `dateTime`/`endDateTime` já chegam combinados (data + hora) neste nível: a fonte de dados
- * (hoje `assets/events.json`, futuramente uma API) é quem lida com campos separados de
- * data/hora — ver `EventJsonDto` — o domínio trabalha só com o tipo já pronto para uso.
+ * (Cloud Firestore, ver `EventDto`) é quem lida com `Timestamp` — o domínio trabalha só com
+ * o tipo já pronto para uso.
  */
 data class Event(
     val id: String,

@@ -19,6 +19,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,6 +35,9 @@ import com.eventickets.app.core.designsystem.theme.PillShape
 import com.eventickets.app.core.designsystem.theme.ScrimEnd
 import com.eventickets.app.core.designsystem.theme.ScrimStart
 import com.eventickets.app.core.designsystem.theme.spacing
+import com.eventickets.app.core.ui.accessibleButton
+import com.eventickets.app.core.ui.accessibleStatus
+import kotlinx.coroutines.delay
 
 /** Item exibido no carrossel: dados já formatados, sem dependência do domínio. */
 data class BannerItem(
@@ -59,6 +63,16 @@ fun BannerCarousel(
 
     val pagerState = rememberPagerState(pageCount = { banners.size })
 
+    if (banners.size > 1) {
+        LaunchedEffect(banners.size) {
+            while (true) {
+                delay(4000)
+                val nextPage = (pagerState.currentPage + 1) % banners.size
+                pagerState.animateScrollToPage(nextPage)
+            }
+        }
+    }
+
     Column(modifier = modifier) {
         HorizontalPager(
             state = pagerState,
@@ -72,7 +86,10 @@ fun BannerCarousel(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = MaterialTheme.spacing.space12),
+                    .padding(top = MaterialTheme.spacing.space12)
+                    .accessibleStatus(
+                        "Banner ${pagerState.currentPage + 1} de ${banners.size}",
+                    ),
                 horizontalArrangement = Arrangement.Center,
             ) {
                 repeat(banners.size) { index ->
@@ -112,14 +129,17 @@ fun FeaturedBanner(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
-            .height(180.dp),
+            .height(180.dp)
+            .accessibleButton(
+                label = "Abrir evento em destaque ${banner.title}",
+            ),
         shape = MaterialTheme.shapes.large,
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             AsyncImage(
                 model = banner.imageUrl,
-                contentDescription = banner.title,
+                contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )

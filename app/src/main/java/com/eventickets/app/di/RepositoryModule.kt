@@ -24,14 +24,14 @@ import org.koin.dsl.module
  * sem tocar em domínio ou apresentação.
  */
 val repositoryModule = module {
-    single<EventRepository> { EventRepositoryImpl(get(), get()) }
-    single<CityRepository> { CityRepositoryImpl(get(), get(), get()) }
-    single<PurchaseRepository> { PurchaseRepositoryImpl(get()) }
+    single<EventRepository> { EventRepositoryImpl(get(), get(), get(), get()) }
+    single<CityRepository> { CityRepositoryImpl(get(), get()) }
+    single<PurchaseRepository> { PurchaseRepositoryImpl(get(), get(), get(), get()) }
     single<PreferencesRepository> { PreferencesRepositoryImpl(get()) }
     single<CheckoutRepository> { CheckoutRepositoryImpl() }
 
     // Autenticação via Firebase Authentication + Firestore (users/{uid}).
-    single<AuthRepository> { FirebaseAuthRepositoryImpl(get(), get(), get()) }
+    single<AuthRepository> { FirebaseAuthRepositoryImpl(get(), get(), get(), get(), get()) }
 
     // Cielo Smart — integração via Deep Link conforme a documentação oficial.
     // Para trocar de gateway (Stripe, PagSeguro, etc.): basta substituir as duas linhas abaixo.

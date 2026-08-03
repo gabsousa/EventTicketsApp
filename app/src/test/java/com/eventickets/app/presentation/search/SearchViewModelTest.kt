@@ -1,5 +1,6 @@
 package com.eventickets.app.presentation.search
 
+import com.eventickets.app.FakeAnalyticsTracker
 import com.eventickets.app.MainDispatcherRule
 import com.eventickets.app.core.result.AppError
 import com.eventickets.app.core.result.Resource
@@ -48,6 +49,7 @@ class SearchViewModelTest {
             observeSelectedCity = ObserveSelectedCityUseCase(StaticCityRepository()),
             observeSearchSortOrder = ObserveSearchSortOrderUseCase(preferences),
             setSearchSortOrder = SetSearchSortOrderUseCase(preferences),
+            analytics = FakeAnalyticsTracker,
         )
 
         // A própria criação da ViewModel já dispara uma busca inicial ("" = todos os eventos).

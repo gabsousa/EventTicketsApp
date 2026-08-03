@@ -119,7 +119,7 @@ class PurchaseTicketsUseCaseTest {
             confirmCount++
             return Resource.Success(emptyList())
         }
-        override fun observeActivePurchases(): Flow<List<Purchase>> = flowOf(emptyList())
-        override fun observeFinishedPurchases(): Flow<List<Purchase>> = flowOf(emptyList())
+        override fun observePurchases(): Flow<List<Purchase>> = flowOf(emptyList())
+        override suspend fun cancelPurchase(purchaseId: String): Resource<Unit> = Resource.Success(Unit)
     }
 }
