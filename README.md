@@ -69,40 +69,19 @@ referencia.
 https://github.com/user-attachments/assets/seu-video-ou-gif
 ```
 
-Sugestao de capturas para deixar o README mais visual:
-
-| Home | Detalhes | Pagamento | Ingressos |
-| --- | --- | --- | --- |
-| `docs/design/app-home.png` | `docs/design/app-details.png` | `docs/design/app-payment.png` | `docs/design/app-tickets.png` |
-
----
-
-## Processo Criativo
-
-Antes da implementacao em Compose, use esta area para registrar como a interface nasceu:
-rascunhos no papel, refinamento no Figma e validacao no app rodando.
+## Processo Criativo - Estudo de UX/UI
+//print dos outros apps
 
 ### Rascunho inicial
 
 Os desenhos ajudam a explicar as primeiras decisoes de fluxo, hierarquia de informacao e
 composicao das telas.
 
-| Rascunho | O que validar |
-| --- | --- |
-| `docs/design/sketch-home.jpg` | Home, destaque de eventos, busca e cidade selecionada |
-| `docs/design/sketch-checkout.jpg` | Selecao de ingresso, resumo da compra e pagamento |
-| `docs/design/sketch-ticket.jpg` | Visualizacao do ingresso, status e QR Code |
+`docs/images/img.png`
 
 ### Prototipo no Figma
 
-Depois dos rascunhos, adicione os frames exportados do Figma para mostrar a evolucao
-visual do app.
-
-| Frame | Objetivo |
-| --- | --- |
-| `docs/design/figma-home.png` | Validar grid, cards, banners e cores principais |
-| `docs/design/figma-details.png` | Validar informacoes do evento e chamada para compra |
-| `docs/design/figma-payment.png` | Validar resumo, metodo de pagamento e feedback |
+`docs/images/img.png`
 
 Link do Figma:
 
