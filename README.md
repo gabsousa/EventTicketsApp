@@ -190,8 +190,21 @@ ingressos (Eventim, Fever e Sympla), seguido de rascunho em papel e prototipaç�
 
 1. Clone o repositório e abra o projeto no Android Studio.
 2. Aguarde o Gradle sincronizar.
-3. **Instale o Simulador Cielo LIO** no mesmo dispositivo/emulador em que o app vai rodar — passo a passo completo na [próxima seção](#-instalando-o-simulador-cielo-lio-obrigatório). Sem isso o checkout falha com `ActivityNotFoundException`.
-4. Rode o módulo `app` em um dispositivo ou emulador.
+3. **Crie o arquivo `local.properties`** na raiz do projeto (ele não é versionado — veja
+   [Variáveis de Ambiente](#-variáveis-de-ambiente)) e adicione as duas chaves obrigatórias:
+
+   ```properties
+   CIELO_ACCESS_TOKEN=seu_access_token
+   CIELO_CLIENT_ID=seu_client_id
+   ```
+
+   > ⚠️ Sem essas duas chaves o build compila, mas o pagamento falha com
+   > `code=2 "Parâmetros inválidos: Json inválido"`, porque o Emulador Cielo exige que
+   > `accessToken`/`clientID` sejam strings não vazias. **Para rodar localmente/testar não
+   > precisa de credenciais reais da Cielo — qualquer valor não vazio (ex.: `teste123`)
+   > funciona**, já que o Simulador só valida se o formato é uma string preenchida.
+4. **Instale o Simulador Cielo LIO** no mesmo dispositivo/emulador em que o app vai rodar — passo a passo completo na [próxima seção](#-instalando-o-simulador-cielo-lio-obrigatório). Sem isso o checkout falha com `ActivityNotFoundException`.
+5. Rode o módulo `app` em um dispositivo ou emulador.
 
 ### Gerando APK debug
 
@@ -531,12 +544,20 @@ em azul, acentos violetas e estados semânticos para sucesso, alerta e erro.
 
 ## 🔑 Variáveis De Ambiente
 
-As credenciais sensíveis devem ficar em `local.properties`, que não deve ser versionado.
+As credenciais sensíveis devem ficar em `local.properties`, na raiz do projeto (arquivo
+não versionado — se você apagou o seu, é só recriar do zero).
 
 ```properties
 CIELO_ACCESS_TOKEN=seu_access_token
 CIELO_CLIENT_ID=seu_client_id
 ```
+
+> 💡 **Para rodar/testar localmente, não é preciso ter credenciais reais da Cielo** — o
+> Emulador Cielo só valida se `accessToken`/`clientID` são strings não vazias, então
+> qualquer valor aleatório (ex.: `CIELO_ACCESS_TOKEN=teste` e `CIELO_CLIENT_ID=teste`)
+> já é suficiente para o pagamento simulado funcionar. Sem essas duas chaves definidas,
+> o app compila normalmente, mas o pagamento é rejeitado com
+> `code=2 "Parâmetros inválidos: Json inválido"`.
 
 O projeto também usa `app/google-services.json` para Firebase. Em projetos reais, gere
 esse arquivo no console do Firebase para o pacote `com.eventickets.app`.
